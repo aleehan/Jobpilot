@@ -10,7 +10,8 @@ import { useCallback, useEffect, useState } from "react";
 export function useFetch(loader, deps = []) {
   const [state, setState] = useState({ data: null, errors: {}, loading: true });
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // deps передаёт страница, поэтому линтер не может проверить их статически
+  /* eslint-disable react-hooks/exhaustive-deps, react-hooks/use-memo */
   const reload = useCallback(async () => {
     setState((prev) => ({ ...prev, loading: true }));
     const result = await loader();
@@ -20,6 +21,7 @@ export function useFetch(loader, deps = []) {
       loading: false,
     });
   }, deps);
+  /* eslint-enable react-hooks/exhaustive-deps, react-hooks/use-memo */
 
   useEffect(() => {
     reload();
