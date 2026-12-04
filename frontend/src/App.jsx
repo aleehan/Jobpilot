@@ -17,6 +17,9 @@ import MyApplicationsPage from "./pages/MyApplicationsPage/MyApplicationsPage.js
 import DashboardPage from "./pages/DashboardPage/DashboardPage.jsx";
 import JobFormPage from "./pages/JobFormPage/JobFormPage.jsx";
 import DashboardApplicationsPage from "./pages/DashboardApplicationsPage/DashboardApplicationsPage.jsx";
+import AdminPage from "./pages/AdminPage/AdminPage.jsx";
+import AdminUsersPage from "./pages/AdminUsersPage/AdminUsersPage.jsx";
+import AdminCategoriesPage from "./pages/AdminCategoriesPage/AdminCategoriesPage.jsx";
 
 import facebookIcon from "./assets/footer/facebook.svg";
 import youtubeIcon from "./assets/footer/youtube.svg";
@@ -82,6 +85,9 @@ function getNavLinks(user, pathname) {
   if (user?.role === "employer") {
     links.push({ label: "Dashboard", href: "/dashboard" });
   }
+  if (user?.role === "admin") {
+    links.push({ label: "Admin", href: "/admin" });
+  }
 
   return links.map((link) => ({
     ...link,
@@ -115,10 +121,10 @@ function App() {
     navigate(query ? "/jobs?" + new URLSearchParams({ q: query }) : "/jobs");
   }
 
-  function handleLogout() {
+  async function handleLogout() {
     setMenuOpenedAt(null);
+    await logout();
     navigate("/");
-    logout();
   }
 
   return (
@@ -218,6 +224,32 @@ function App() {
           element={
             <ProtectedRoute role="employer">
               <DashboardApplicationsPage />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Администратор */}
+        <Route
+          path="/admin"
+          element={
+            <ProtectedRoute role="admin">
+              <AdminPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/users"
+          element={
+            <ProtectedRoute role="admin">
+              <AdminUsersPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/categories"
+          element={
+            <ProtectedRoute role="admin">
+              <AdminCategoriesPage />
             </ProtectedRoute>
           }
         />
