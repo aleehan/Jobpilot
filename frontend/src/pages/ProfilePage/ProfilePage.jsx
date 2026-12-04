@@ -80,11 +80,13 @@ function ProfilePage() {
   const { user, updateProfile, logout } = useAuth();
   const navigate = useNavigate();
   const isEmployer = user?.role === "employer";
+  const isAdmin = user?.role === "admin";
 
   // Функция в useState — значения из профиля берутся один раз, при открытии страницы
   const [values, setValues] = useState(() => getInitialValues(user));
   const [errors, setErrors] = useState({});
   const [isSaved, setIsSaved] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
   function handleChange(event) {
     const { name, value } = event.target;
@@ -96,7 +98,7 @@ function ProfilePage() {
     }
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
 
     // 1. Клиентская проверка
@@ -106,8 +108,10 @@ function ProfilePage() {
       return;
     }
 
-    // 2. «Серверная» проверка: не занят ли email другим пользователем
-    const result = updateProfile(values);
+    // 2. Серверная проверка: PUT /profile.php (409 — email занят другим пользователем)
+    setSubmitting(true);
+    const result = await updateProfile(values);
+    setSubmitting(false);
     if (!result.ok) {
       setErrors(result.errors);
       return;
@@ -117,6 +121,7 @@ function ProfilePage() {
     setIsSaved(true);
   }
 
+  // Сначала уходим на главную, иначе ProtectedRoute перекинет на /login
   function handleLogout() {
     navigate("/");
     logout();
@@ -127,13 +132,18 @@ function ProfilePage() {
       <div className="container profile-page__inner">
         <aside className="profile-page__sidebar">
           <p className="profile-page__sidebar-title">
-            {isEmployer ? "Employer dashboard" : "Candidate dashboard"}
+            {isAdmin ? "Admin panel" : isEmployer ? "Employer dashboard" : "Candidate dashboard"}
           </p>
 
           <nav aria-label="Account menu">
             <ul className="profile-page__menu">
               <li>
-                {isEmployer ? (
+                {isAdmin ? (
+                  <NavLink to="/admin" end className={menuLinkClass}>
+                    <DashboardIcon />
+                    Admin panel
+                  </NavLink>
+                ) : isEmployer ? (
                   <NavLink to="/dashboard" className={menuLinkClass}>
                     <DashboardIcon />
                     Dashboard
@@ -253,7 +263,9 @@ function ProfilePage() {
             </div>
 
             <div className="profile-page__actions">
-              <Button type="submit">Save Changes</Button>
+              <Button type="submit" disabled={submitting}>
+                {submitting ? "Saving..." : "Save Changes"}
+              </Button>
               {isSaved && (
                 <p className="profile-page__success" role="status">
                   Changes saved

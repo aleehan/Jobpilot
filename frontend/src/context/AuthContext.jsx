@@ -1,104 +1,80 @@
 import { createContext, useContext, useEffect, useState } from "react";
-import initialUsers from "../mocks/users.js";
+import { getMe, loginRequest, logoutRequest, registerRequest } from "../api/auth.js";
+import { updateProfileRequest } from "../api/profile.js";
+import { SESSION_EXPIRED_EVENT } from "../api/request.js";
 
 const AuthContext = createContext(null);
 
-const USERS_KEY = "jobpilot_users";
-const CURRENT_USER_KEY = "jobpilot_current_user_id";
-
-function loadFromStorage(key, fallback) {
-  try {
-    const saved = localStorage.getItem(key);
-    return saved ? JSON.parse(saved) : fallback;
-  } catch {
-    return fallback;
-  }
-}
-
-function withoutPassword(user) {
-  if (!user) return null;
-  const copy = { ...user };
-  delete copy.password;
-  return copy;
-}
-
 export function AuthProvider({ children = null }) {
-  const [users, setUsers] = useState(() => loadFromStorage(USERS_KEY, initialUsers));
-  const [currentUserId, setCurrentUserId] = useState(() => loadFromStorage(CURRENT_USER_KEY, null));
+  const [user, setUser] = useState(null);
+  // true, пока /auth/me.php не ответил: ещё не знаем, вошёл пользователь или нет
+  const [loading, setLoading] = useState(true);
 
+  // При старте приложения спрашиваем сервер, есть ли активная сессия (после F5 пользователь остаётся вошедшим)
   useEffect(() => {
-    localStorage.setItem(USERS_KEY, JSON.stringify(users));
-  }, [users]);
+    let isCancelled = false;
 
-  useEffect(() => {
-    localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(currentUserId));
-  }, [currentUserId]);
+    getMe().then((result) => {
+      if (isCancelled) return;
+      setUser(result.ok ? result.data : null);
+      setLoading(false);
+    });
 
-  const user = withoutPassword(users.find((u) => u.id === currentUserId));
-
-  function login(email, password) {
-    const normalizedEmail = email.trim().toLowerCase();
-    const found = users.find((u) => u.email === normalizedEmail && u.password === password);
-
-    if (!found) {
-      return { ok: false, errors: { form: "Invalid email or password" } };
-    }
-    setCurrentUserId(found.id);
-    return { ok: true };
-  }
-
-  function register({ first_name, last_name, email, password, role }) {
-    const normalizedEmail = email.trim().toLowerCase();
-
-    // Сценарий 4: имитация серверной проверки
-    if (users.some((u) => u.email === normalizedEmail)) {
-      return { ok: false, errors: { email: "Email is already registered" } };
-    }
-
-    const newUser = {
-      id: Math.max(0, ...users.map((u) => u.id)) + 1,
-      first_name: first_name.trim(),
-      last_name: last_name.trim(),
-      email: normalizedEmail,
-      password,
-      role: role === "employer" ? "employer" : "candidate",
-      phone: "",
-      location: "",
-      about: "",
-      company_name: "",
+    return () => {
+      isCancelled = true;
     };
+  }, []);
 
-    setUsers([...users, newUser]);
-    setCurrentUserId(newUser.id); // после регистрации сразу вошёл
-    return { ok: true };
+  // Любой запрос получил 401 — сразу считаем пользователя вышедшим
+  useEffect(() => {
+    function handleSessionExpired() {
+      setUser(null);
+    }
+    window.addEventListener(SESSION_EXPIRED_EVENT, handleSessionExpired);
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, handleSessionExpired);
+  }, []);
+
+  // Вернулись на вкладку — перепроверяем сессию: админ мог заблокировать, пока вкладка была открыта
+  useEffect(() => {
+    function handleVisibilityChange() {
+      if (document.visibilityState !== "visible") return;
+      getMe().then((result) => {
+        // Нет связи с сервером — ничего не меняем; ответил null — сессии больше нет
+        if (result.ok) setUser(result.data);
+      });
+    }
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => document.removeEventListener("visibilitychange", handleVisibilityChange);
+  }, []);
+
+  /** @returns {Promise<{ ok: boolean, errors: object }>} */
+  async function login(email, password) {
+    const result = await loginRequest(email.trim(), password);
+    if (result.ok) setUser(result.data);
+    return { ok: result.ok, errors: result.errors };
   }
 
-  function logout() {
-    setCurrentUserId(null);
+  /** values — весь объект формы, включая password_confirm и terms */
+  async function register(values) {
+    const result = await registerRequest(values);
+    if (result.ok) setUser(result.data); // после регистрации сразу вошёл
+    return { ok: result.ok, errors: result.errors };
   }
 
-  function updateProfile(data) {
-    if (!user) {
-      return { ok: false, errors: { form: "You are not logged in" } };
-    }
+  async function logout() {
+    await logoutRequest();
+    setUser(null);
+  }
 
-    const normalizedEmail = (data.email ?? user.email).trim().toLowerCase();
-    if (users.some((u) => u.email === normalizedEmail && u.id !== user.id)) {
-      return { ok: false, errors: { email: "Email is already registered" } };
-    }
-
-    setUsers(
-      users.map((u) =>
-        u.id === user.id
-          ? { ...u, ...data, email: normalizedEmail, id: u.id, role: u.role, password: u.password }
-          : u,
-      ),
-    );
-    return { ok: true };
+  async function updateProfile(data) {
+    const result = await updateProfileRequest(data);
+    if (result.ok) setUser(result.data);
+    return { ok: result.ok, errors: result.errors };
   }
 
   const value = {
     user,
+    loading,
     isAuthenticated: user !== null,
     login,
     register,

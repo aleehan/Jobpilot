@@ -4,26 +4,37 @@ import Hero from "../../components/Hero/Hero.jsx";
 import heroIllustration from "../../assets/homePage/illustration.svg";
 import PopularVacancies from "../../components/PopularVacancies/PopularVacancies.jsx";
 import HowItWorks from "../../components/HowItWorks/HowItWorks.jsx";
+import Loader from "../../components/Loader/Loader.jsx";
+import Alert from "../../components/Alert/Alert.jsx";
+import { useFetch } from "../../hooks/useFetch.js";
+import { getHome } from "../../api/home.js";
 
 /** Ссылка на каталог с поиском: "Digital Marketing" → "/jobs?q=Digital+Marketing" */
 function jobsSearchHref(query) {
   return "/jobs?" + new URLSearchParams({ q: query });
 }
 
-const popularVacancies = [
-  { title: "Anesthesiologists", positions: "45,904" },
-  { title: "Surgeons", positions: "50,364" },
-  { title: "Obstetricians-Gynecologists", positions: "4,339" },
-  { title: "Orthodontists", positions: "20,079" },
-  { title: "Maxillofacial Surgeons", positions: "74,875" },
-  { title: "Software Developer", positions: "43,359" },
-  { title: "Psychiatrists", positions: "18,599" },
-  { title: "Data Scientist", positions: "28,200" },
-  { title: "Financial Manager", positions: "61,391" },
-  { title: "Management Analysis", positions: "93,046" },
-  { title: "IT Manager", positions: "50,963" },
-  { title: "Operations Research Analysis", positions: "16,627" },
-].map((vacancy) => ({ ...vacancy, href: jobsSearchHref(vacancy.title) }));
+const numberFormat = new Intl.NumberFormat("en-US");
+
+/** stats из GET /home.php → карточки StatCard. Пока данных нет — прочерки */
+function buildStats(stats) {
+  const format = (value) => (stats ? numberFormat.format(value) : "—");
+  return [
+    { value: format(stats?.live_jobs), label: "Live Job", icon: "briefcase" },
+    { value: format(stats?.companies), label: "Companies", icon: "buildings" },
+    { value: format(stats?.candidates), label: "Candidates", icon: "users" },
+    { value: format(stats?.new_jobs), label: "New Jobs", icon: "briefcase" },
+  ];
+}
+
+/** popular из GET /home.php → ссылки на каталог с фильтром по категории */
+function buildPopular(popular) {
+  return popular.map((item) => ({
+    title: item.title,
+    positions: numberFormat.format(item.positions),
+    href: "/jobs?" + new URLSearchParams({ category: item.slug }),
+  }));
+}
 
 const suggestions = [
   { label: "Designer" },
@@ -32,13 +43,6 @@ const suggestions = [
   { label: "Manager" },
   { label: "Analyst" },
 ].map((item) => ({ ...item, href: jobsSearchHref(item.label) }));
-
-const stats = [
-  { value: "175,324", label: "Live Job", icon: "briefcase" },
-  { value: "97,354", label: "Companies", icon: "buildings" },
-  { value: "384,154", label: "Candidates", icon: "users" },
-  { value: "7,532", label: "New Jobs", icon: "briefcase" },
-];
 
 const howItWorksSteps = [
   {
@@ -68,6 +72,34 @@ function HomePage() {
   const [keyword, setKeyword] = useState("");
   const [locationQuery, setLocationQuery] = useState("");
 
+  // Статистика и популярные категории из базы (Q2, Q3)
+  const { data, loading, errors, reload } = useFetch(() => getHome(), []);
+
+  function renderPopular() {
+    if (loading) return <Loader label="Loading popular categories..." />;
+    if (errors.form) {
+      return (
+        <div className="container">
+          <Alert type="error" message={errors.form} onRetry={reload} />
+        </div>
+      );
+    }
+    if (data.popular.length === 0) {
+      return (
+        <div className="container">
+          <Alert type="info" message="No categories yet." />
+        </div>
+      );
+    }
+    return (
+      <PopularVacancies
+        title="Most Popular Vacancies"
+        positionsLabel="Open Positions"
+        vacancies={buildPopular(data.popular)}
+      />
+    );
+  }
+
   function handleSearchSubmit(event) {
     event.preventDefault();
 
@@ -94,16 +126,12 @@ function HomePage() {
         suggestions={suggestions}
         illustrationSrc={heroIllustration}
         illustrationAlt="Person working on a laptop"
-        stats={stats}
+        stats={buildStats(data?.stats)}
         onKeywordChange={(event) => setKeyword(event.target.value)}
         onLocationChange={(event) => setLocationQuery(event.target.value)}
         onSearchSubmit={handleSearchSubmit}
       />
-      <PopularVacancies
-        title="Most Popular Vacancies"
-        positionsLabel="Open Positions"
-        vacancies={popularVacancies}
-      />
+      {renderPopular()}
       <HowItWorks title="How jobpilot work" steps={howItWorksSteps} />
     </main>
   );

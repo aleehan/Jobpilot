@@ -32,6 +32,7 @@ function LoginPage() {
   const [values, setValues] = useState({ email: "", password: "" });
   const [errors, setErrors] = useState({});
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
   // Вошедшему пользователю страница входа не нужна (раздел 5.1)
   if (isAuthenticated) {
@@ -48,7 +49,7 @@ function LoginPage() {
     }
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
 
     // 1. Клиентская проверка: пустые поля, формат email
@@ -58,8 +59,10 @@ function LoginPage() {
       return;
     }
 
-    // 2. «Серверная» проверка в контексте: есть ли такой пользователь
-    const result = login(values.email, values.password);
+    // 2. Серверная проверка: POST /auth/login.php (401 — неверная пара, 403 — заблокирован)
+    setSubmitting(true);
+    const result = await login(values.email, values.password);
+    setSubmitting(false);
     if (!result.ok) {
       setErrors(result.errors);
       return;
@@ -177,8 +180,8 @@ function LoginPage() {
               </button>
             </div>
 
-            <Button type="submit" size="lg" fullWidth>
-              Sign In
+            <Button type="submit" size="lg" fullWidth disabled={submitting}>
+              {submitting ? "Signing In..." : "Sign In"}
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <path
                   d="M5 12h14M13 6l6 6-6 6"

@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext.jsx";
 import Button from "../../components/Button/Button.jsx";
 import Input from "../../components/Input/Input.jsx";
+import Alert from "../../components/Alert/Alert.jsx";
 import { validateRegister } from "../../utils/validation.js";
 import "./RegisterPage.css";
 
@@ -43,6 +44,7 @@ function RegisterPage() {
   const [errors, setErrors] = useState({});
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
   const [isConfirmVisible, setIsConfirmVisible] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
   if (isAuthenticated) {
     return <Navigate to="/" replace />;
@@ -55,16 +57,17 @@ function RegisterPage() {
 
     setValues({ ...values, [name]: newValue });
 
-    if (errors[name]) {
-      setErrors({ ...errors, [name]: "" });
+    if (errors[name] || errors.form) {
+      setErrors({ ...errors, [name]: "", form: "" });
     }
   }
 
   function selectRole(role) {
     setValues({ ...values, role });
+    if (errors.role) setErrors({ ...errors, role: "" });
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
 
     // Сценарии 1–3 + согласие с условиями
@@ -74,8 +77,10 @@ function RegisterPage() {
       return;
     }
 
-    // Сценарий 4: занятый email
-    const result = register(values);
+    // Сценарий 4: занятый email — сервер ответит 409, ошибка появится под полем email
+    setSubmitting(true);
+    const result = await register(values);
+    setSubmitting(false);
     if (!result.ok) {
       setErrors(result.errors);
       return;
@@ -156,6 +161,8 @@ function RegisterPage() {
           </p>
 
           <form className="register-page__form" onSubmit={handleSubmit} noValidate>
+            {/* Общая ошибка сервера (например, сервер недоступен) или неверная роль */}
+            <Alert type="error" message={errors.form || errors.role} />
             <div className="register-page__roles">
               <p className="register-page__roles-title">Create account as a</p>
               <div className="register-page__roles-list">
@@ -289,8 +296,8 @@ function RegisterPage() {
               {errors.terms && <p className="register-page__terms-error">{errors.terms}</p>}
             </div>
 
-            <Button type="submit" size="lg" fullWidth>
-              Create Account
+            <Button type="submit" size="lg" fullWidth disabled={submitting}>
+              {submitting ? "Creating Account..." : "Create Account"}
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <path
                   d="M5 12h14M13 6l6 6-6 6"

@@ -1,0 +1,273 @@
+-- Jobpilot: схема базы и тестовые данные.
+-- Импорт: phpMyAdmin → Import → этот файл. База пересоздаётся с нуля.
+-- Пароль у всех тестовых пользователей: password123
+-- На хостинге удалите строки DROP DATABASE / CREATE DATABASE / USE (раздел 14.2).
+
+DROP DATABASE IF EXISTS jobpilot;
+CREATE DATABASE jobpilot CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE jobpilot;
+
+SET NAMES utf8mb4;
+
+-- =====================================================================
+-- СХЕМА
+-- =====================================================================
+
+-- 1. Пользователи (все роли в одной таблице)
+CREATE TABLE users (
+  id            INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  role          ENUM('candidate','employer','admin') NOT NULL DEFAULT 'candidate',
+  first_name    VARCHAR(50)  NOT NULL,
+  last_name     VARCHAR(50)  NOT NULL,
+  email         VARCHAR(255) NOT NULL,
+  password_hash VARCHAR(255) NOT NULL,
+  phone         VARCHAR(30)  NOT NULL DEFAULT '',
+  location      VARCHAR(100) NOT NULL DEFAULT '',
+  about         VARCHAR(1000) NOT NULL DEFAULT '',
+  company_name  VARCHAR(120) NOT NULL DEFAULT '',
+  is_active     TINYINT(1)   NOT NULL DEFAULT 1,
+  created_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_users_email (email)
+) ENGINE=InnoDB;
+
+-- 2. Компании (работодатель может публиковать вакансии от нескольких компаний)
+CREATE TABLE companies (
+  id          INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  employer_id INT UNSIGNED NOT NULL,
+  name        VARCHAR(120) NOT NULL,
+  created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_company_per_employer (employer_id, name),
+  CONSTRAINT fk_companies_employer FOREIGN KEY (employer_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- 3. Категории (редактирует администратор)
+CREATE TABLE categories (
+  id   INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  slug VARCHAR(50) NOT NULL,
+  name VARCHAR(80) NOT NULL,
+  UNIQUE KEY uq_categories_slug (slug)
+) ENGINE=InnoDB;
+
+-- 4. Типы занятости (справочник, значения совпадают с EMPLOYMENT_TYPES во фронте)
+CREATE TABLE employment_types (
+  id   TINYINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  slug VARCHAR(30) NOT NULL,
+  name VARCHAR(50) NOT NULL,
+  UNIQUE KEY uq_types_slug (slug)
+) ENGINE=InnoDB;
+
+-- 5. Вакансии
+CREATE TABLE jobs (
+  id                 INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  employer_id        INT UNSIGNED NOT NULL,
+  company_id         INT UNSIGNED NOT NULL,
+  category_id        INT UNSIGNED NOT NULL,
+  employment_type_id TINYINT UNSIGNED NOT NULL,
+  title              VARCHAR(150) NOT NULL,
+  salary_min         INT UNSIGNED NOT NULL,
+  salary_max         INT UNSIGNED NOT NULL,
+  location           VARCHAR(100) NOT NULL,
+  description        TEXT NOT NULL,
+  is_active          TINYINT(1) NOT NULL DEFAULT 1,
+  created_at         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at         DATETIME NULL DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT chk_jobs_salary CHECK (salary_min > 0 AND salary_min <= salary_max),
+  CONSTRAINT fk_jobs_employer FOREIGN KEY (employer_id) REFERENCES users(id) ON DELETE CASCADE,
+  CONSTRAINT fk_jobs_company  FOREIGN KEY (company_id)  REFERENCES companies(id) ON DELETE CASCADE,
+  CONSTRAINT fk_jobs_category FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE RESTRICT,
+  CONSTRAINT fk_jobs_type     FOREIGN KEY (employment_type_id) REFERENCES employment_types(id) ON DELETE RESTRICT,
+  KEY idx_jobs_filter (is_active, category_id, employment_type_id),
+  KEY idx_jobs_created (created_at)
+) ENGINE=InnoDB;
+
+-- 6. Требования к вакансии (массив requirements во фронте)
+CREATE TABLE job_requirements (
+  id         INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  job_id     INT UNSIGNED NOT NULL,
+  text       VARCHAR(255) NOT NULL,
+  sort_order TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  CONSTRAINT fk_requirements_job FOREIGN KEY (job_id) REFERENCES jobs(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- 7. Файлы резюме (сам файл лежит в backend/uploads под случайным именем)
+CREATE TABLE resumes (
+  id            INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id       INT UNSIGNED NOT NULL,
+  original_name VARCHAR(255) NOT NULL,
+  stored_name   VARCHAR(64)  NOT NULL,
+  mime_type     VARCHAR(100) NOT NULL,
+  size_bytes    INT UNSIGNED NOT NULL,
+  uploaded_at   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_resumes_stored (stored_name),
+  CONSTRAINT fk_resumes_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- 8. Отклики
+CREATE TABLE applications (
+  id           INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  job_id       INT UNSIGNED NOT NULL,
+  user_id      INT UNSIGNED NOT NULL,
+  resume_id    INT UNSIGNED NOT NULL,
+  full_name    VARCHAR(100) NOT NULL,
+  email        VARCHAR(255) NOT NULL,
+  phone        VARCHAR(30)  NOT NULL,
+  cover_letter TEXT NOT NULL,
+  status       ENUM('pending','reviewed','accepted','rejected') NOT NULL DEFAULT 'pending',
+  created_at   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at   DATETIME NULL DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_one_application_per_job (job_id, user_id),
+  CONSTRAINT fk_applications_job    FOREIGN KEY (job_id)    REFERENCES jobs(id)    ON DELETE CASCADE,
+  CONSTRAINT fk_applications_user   FOREIGN KEY (user_id)   REFERENCES users(id)   ON DELETE CASCADE,
+  CONSTRAINT fk_applications_resume FOREIGN KEY (resume_id) REFERENCES resumes(id) ON DELETE RESTRICT,
+  KEY idx_applications_status (status),
+  KEY idx_applications_created (created_at)
+) ENGINE=InnoDB;
+
+-- 9. История смены статусов (пишется в транзакции вместе с applications)
+CREATE TABLE application_status_history (
+  id             INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  application_id INT UNSIGNED NOT NULL,
+  old_status     ENUM('pending','reviewed','accepted','rejected') NULL,
+  new_status     ENUM('pending','reviewed','accepted','rejected') NOT NULL,
+  changed_by     INT UNSIGNED NOT NULL,
+  changed_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_history_application FOREIGN KEY (application_id) REFERENCES applications(id) ON DELETE CASCADE,
+  CONSTRAINT fk_history_user        FOREIGN KEY (changed_by)     REFERENCES users(id)        ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- =====================================================================
+-- ТЕСТОВЫЕ ДАННЫЕ
+-- Даты считаются от момента импорта, поэтому отчёты «за 7/30 дней» не пустые.
+-- =====================================================================
+
+-- Хеш пароля password123
+SET @pwd = '$2y$10$WQxuaacxodmTegOq59h5COC8qxKDFAJNzzUrAMEPFlg0tbfKdAQWa';
+
+INSERT INTO users (id, role, first_name, last_name, email, password_hash, phone, location, about, company_name, is_active, created_at) VALUES
+(1, 'candidate', 'Ivan',    'Petrov',     'candidate@jobpilot.com', @pwd, '+7 700 000 00 00', 'Almaty',   'Frontend developer',               '',               1, NOW() - INTERVAL 120 DAY),
+(2, 'employer',  'Aigerim', 'Sadykova',   'employer@jobpilot.com',  @pwd, '+7 701 000 00 00', 'Almaty',   'HR manager',                       'Jobpilot Tech',  1, NOW() - INTERVAL 118 DAY),
+(3, 'admin',     'Admin',   'Jobpilot',   'admin@jobpilot.com',     @pwd, '+7 702 000 00 00', 'Almaty',   'Platform administrator',           '',               1, NOW() - INTERVAL 125 DAY),
+(4, 'employer',  'Yerlan',  'Bekov',      'hr@steppesoft.kz',       @pwd, '+7 705 111 22 33', 'Astana',   'Recruiter at Steppe Soft',         'Steppe Soft',    1, NOW() - INTERVAL 75 DAY),
+(5, 'candidate', 'Dana',    'Nurlanova',  'dana@example.com',       @pwd, '+7 707 222 33 44', 'Astana',   'Java developer, 3 years',          '',               1, NOW() - INTERVAL 50 DAY),
+(6, 'candidate', 'Arman',   'Tulegenov',  'arman@example.com',      @pwd, '+7 708 333 44 55', 'Almaty',   'Designer and illustrator',         '',               1, NOW() - INTERVAL 40 DAY),
+(7, 'candidate', 'Blocked', 'User',       'blocked@example.com',    @pwd, '',                 'Shymkent', 'Account blocked by administrator', '',               0, NOW() - INTERVAL 20 DAY),
+(8, 'employer',  'Saule',   'Akhmetova',  'saule@example.com',      @pwd, '+7 747 444 55 66', 'Karaganda','Small business owner',             'Saule Consulting', 1, NOW() - INTERVAL 5 DAY);
+
+INSERT INTO categories (id, slug, name) VALUES
+(1, 'design',      'Design'),
+(2, 'development', 'Development'),
+(3, 'marketing',   'Marketing'),
+(4, 'finance',     'Finance'),
+(5, 'healthcare',  'Healthcare'),
+(6, 'management',  'Management'),
+(7, 'education',   'Education');
+
+INSERT INTO employment_types (id, slug, name) VALUES
+(1, 'full_time',  'Full Time'),
+(2, 'part_time',  'Part Time'),
+(3, 'internship', 'Internship'),
+(4, 'remote',     'Remote'),
+(5, 'contract',   'Contract');
+
+INSERT INTO companies (id, employer_id, name, created_at) VALUES
+(1,  2, 'Google',            NOW() - INTERVAL 118 DAY),
+(2,  2, 'Jobpilot',          NOW() - INTERVAL 118 DAY),
+(3,  2, 'Bright Studio',     NOW() - INTERVAL 110 DAY),
+(4,  2, 'Atlas Finance',     NOW() - INTERVAL 100 DAY),
+(5,  2, 'Care Plus',         NOW() - INTERVAL 90 DAY),
+(6,  2, 'Northstar Digital', NOW() - INTERVAL 80 DAY),
+(7,  2, 'Pixel Lab',         NOW() - INTERVAL 70 DAY),
+(8,  2, 'CloudBridge',       NOW() - INTERVAL 60 DAY),
+(9,  4, 'Steppe Soft',       NOW() - INTERVAL 75 DAY),
+(10, 4, 'Nomad Logistics',   NOW() - INTERVAL 60 DAY);
+
+-- category_id: 1 design, 2 development, 3 marketing, 4 finance, 5 healthcare, 6 management
+-- employment_type_id: 1 full_time, 2 part_time, 3 internship, 4 remote, 5 contract
+INSERT INTO jobs (id, employer_id, company_id, category_id, employment_type_id, title, salary_min, salary_max, location, description, is_active, created_at) VALUES
+(1, 2, 1, 1, 1, 'Senior UX Designer', 1500, 2500, 'Almaty, Kazakhstan',
+ 'Design accessible web experiences. Work with product managers and developers, interview users and turn research into clear interfaces.',
+ 1, NOW() - INTERVAL 40 DAY),
+(2, 2, 2, 2, 4, 'Frontend Developer', 2200, 3500, 'Remote, Kazakhstan',
+ 'Build responsive React interfaces for our recruitment platform. Collaborate with designers, improve accessibility and maintain reusable components.',
+ 1, NOW() - INTERVAL 35 DAY),
+(3, 2, 3, 3, 2, 'Marketing Assistant', 500, 900, 'Astana, Kazakhstan',
+ 'Support social media campaigns, prepare content calendars and track campaign results. Work part time alongside an experienced marketing team.',
+ 1, NOW() - INTERVAL 30 DAY),
+(4, 2, 4, 4, 3, 'Finance Intern', 300, 600, 'Almaty, Kazakhstan',
+ 'Help prepare financial reports and check expense records. Learn budgeting and spreadsheet analysis with support from the finance team.',
+ 1, NOW() - INTERVAL 25 DAY),
+(5, 2, 5, 5, 1, 'Healthcare Coordinator', 1000, 1600, 'Shymkent, Kazakhstan',
+ 'Coordinate appointments and support communication between patients and the clinic team. Keep schedules and administrative records organised.',
+ 1, NOW() - INTERVAL 20 DAY),
+(6, 2, 6, 6, 5, 'Project Manager', 2500, 4000, 'Astana, Kazakhstan',
+ 'Plan a six-month website delivery project. Coordinate milestones, manage risks and keep stakeholders informed about progress and priorities.',
+ 1, NOW() - INTERVAL 6 DAY),
+(7, 2, 7, 1, 3, 'Junior Graphic Designer', 400, 700, 'Karaganda, Kazakhstan',
+ 'Create graphics for digital campaigns and help maintain brand assets. Receive feedback from senior designers and develop your portfolio.',
+ 1, NOW() - INTERVAL 4 DAY),
+(8, 2, 8, 2, 1, 'Backend PHP Developer', 1800, 3000, 'Almaty, Kazakhstan',
+ 'Develop PHP services and maintain MySQL data models. Collaborate with the frontend team, review code and improve application reliability.',
+ 1, NOW() - INTERVAL 2 DAY),
+(9, 4, 9, 2, 1, 'Java Backend Engineer', 2000, 3200, 'Astana, Kazakhstan',
+ 'Design and maintain Java microservices for logistics clients. Write tests, take part in code review and help improve our CI pipeline.',
+ 1, NOW() - INTERVAL 15 DAY),
+(10, 4, 9, 2, 4, 'QA Engineer', 1200, 2000, 'Remote, Kazakhstan',
+ 'Plan and run manual and automated tests for web applications. Report bugs clearly and work with developers to keep releases stable.',
+ 1, NOW() - INTERVAL 10 DAY),
+(11, 4, 10, 6, 1, 'Logistics Manager', 1500, 2300, 'Almaty, Kazakhstan',
+ 'Manage delivery routes and warehouse partners across Kazakhstan. Track KPIs, negotiate with carriers and lead a team of five coordinators.',
+ 1, NOW() - INTERVAL 5 DAY),
+(12, 4, 10, 4, 2, 'Accountant', 800, 1200, 'Almaty, Kazakhstan',
+ 'Keep the books for a mid-size logistics company, prepare monthly reports and work with external auditors. The position is currently closed.',
+ 0, NOW() - INTERVAL 50 DAY);
+
+INSERT INTO job_requirements (job_id, text, sort_order) VALUES
+(1, '3+ years of UX experience', 1), (1, 'Figma', 2), (1, 'User research', 3),
+(2, 'React and JavaScript', 1), (2, 'HTML and CSS', 2), (2, 'Git', 3),
+(3, 'Clear written communication', 1), (3, 'Basic analytics', 2), (3, 'Social media skills', 3),
+(4, 'Finance student or recent graduate', 1), (4, 'Excel basics', 2), (4, 'Attention to detail', 3),
+(5, 'Customer service experience', 1), (5, 'Organisation skills', 2), (5, 'Confidentiality', 3),
+(6, '2+ years of project management', 1), (6, 'Agile delivery', 2), (6, 'Stakeholder communication', 3),
+(7, 'Design portfolio', 1), (7, 'Figma basics', 2), (7, 'Typography basics', 3),
+(8, 'PHP', 1), (8, 'MySQL', 2), (8, 'REST fundamentals', 3),
+(9, 'Java 17 and Spring Boot', 1), (9, 'SQL databases', 2), (9, 'Unit testing', 3),
+(10, 'Test case design', 1), (10, 'Basic automation (Playwright or Selenium)', 2), (10, 'Attention to detail', 3),
+(11, '3+ years in logistics', 1), (11, 'Team leadership', 2), (11, 'Negotiation skills', 3),
+(12, '1C or similar accounting software', 1), (12, 'Tax reporting', 2), (12, 'Accuracy', 3);
+
+-- Файлы seed_*.pdf / .docx лежат в backend/uploads (добавляет Участник 2)
+INSERT INTO resumes (id, user_id, original_name, stored_name, mime_type, size_bytes, uploaded_at) VALUES
+(1, 1, 'ivan_petrov_cv.pdf',      'seed_ivan_cv.pdf',      'application/pdf', 48213, NOW() - INTERVAL 12 DAY),
+(2, 1, 'ivan_petrov_resume.docx', 'seed_ivan_resume.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 21504, NOW() - INTERVAL 8 DAY),
+(3, 5, 'dana_nurlanova_cv.pdf',   'seed_dana_cv.pdf',      'application/pdf', 53120, NOW() - INTERVAL 15 DAY),
+(4, 6, 'arman_tulegenov_cv.pdf',  'seed_arman_cv.pdf',     'application/pdf', 61877, NOW() - INTERVAL 9 DAY);
+
+INSERT INTO applications (id, job_id, user_id, resume_id, full_name, email, phone, cover_letter, status, created_at) VALUES
+(1, 1,  1, 1, 'Ivan Petrov',     'candidate@jobpilot.com', '+7 700 000 00 00', 'Hello! I am interested in this position and have relevant experience.', 'pending',  NOW() - INTERVAL 12 DAY),
+(2, 3,  1, 1, 'Ivan Petrov',     'candidate@jobpilot.com', '+7 700 000 00 00', 'Good day! I would be happy to join your team.',                         'reviewed', NOW() - INTERVAL 10 DAY),
+(3, 5,  1, 2, 'Ivan Petrov',     'candidate@jobpilot.com', '+7 700 000 00 00', 'Hello! Please consider my application for this role.',                  'accepted', NOW() - INTERVAL 8 DAY),
+(4, 2,  5, 3, 'Dana Nurlanova',  'dana@example.com',       '+7 707 222 33 44', 'I have three years of experience with modern web development.',         'rejected', NOW() - INTERVAL 15 DAY),
+(5, 8,  5, 3, 'Dana Nurlanova',  'dana@example.com',       '+7 707 222 33 44', 'I enjoy backend work and would like to grow as a PHP developer.',        'pending',  NOW() - INTERVAL 1 DAY),
+(6, 9,  5, 3, 'Dana Nurlanova',  'dana@example.com',       '+7 707 222 33 44', 'Java is my main language, I would love to join Steppe Soft.',            'reviewed', NOW() - INTERVAL 3 DAY),
+(7, 1,  6, 4, 'Arman Tulegenov', 'arman@example.com',      '+7 708 333 44 55', 'My portfolio includes several UX case studies for fintech products.',   'accepted', NOW() - INTERVAL 9 DAY),
+(8, 2,  6, 4, 'Arman Tulegenov', 'arman@example.com',      '+7 708 333 44 55', 'I can also help with frontend tasks, React is my second skill.',        'pending',  NOW() - INTERVAL 6 DAY),
+(9, 10, 6, 4, 'Arman Tulegenov', 'arman@example.com',      '+7 708 333 44 55', 'I am detail-oriented and would like to start a career in QA.',          'pending',  NOW() - INTERVAL 2 DAY);
+
+-- История: первая запись (NULL → pending) делает соискатель, дальше — работодатель вакансии
+INSERT INTO application_status_history (application_id, old_status, new_status, changed_by, changed_at) VALUES
+(1, NULL,       'pending',  1, NOW() - INTERVAL 12 DAY),
+(2, NULL,       'pending',  1, NOW() - INTERVAL 10 DAY),
+(2, 'pending',  'reviewed', 2, NOW() - INTERVAL 9 DAY),
+(3, NULL,       'pending',  1, NOW() - INTERVAL 8 DAY),
+(3, 'pending',  'reviewed', 2, NOW() - INTERVAL 7 DAY),
+(3, 'reviewed', 'accepted', 2, NOW() - INTERVAL 5 DAY),
+(4, NULL,       'pending',  5, NOW() - INTERVAL 15 DAY),
+(4, 'pending',  'rejected', 2, NOW() - INTERVAL 13 DAY),
+(5, NULL,       'pending',  5, NOW() - INTERVAL 1 DAY),
+(6, NULL,       'pending',  5, NOW() - INTERVAL 3 DAY),
+(6, 'pending',  'reviewed', 4, NOW() - INTERVAL 2 DAY),
+(7, NULL,       'pending',  6, NOW() - INTERVAL 9 DAY),
+(7, 'pending',  'reviewed', 2, NOW() - INTERVAL 8 DAY),
+(7, 'reviewed', 'accepted', 2, NOW() - INTERVAL 4 DAY),
+(8, NULL,       'pending',  6, NOW() - INTERVAL 6 DAY),
+(9, NULL,       'pending',  6, NOW() - INTERVAL 2 DAY);
