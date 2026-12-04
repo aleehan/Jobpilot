@@ -3,6 +3,9 @@
 
 const API_URL = import.meta.env.VITE_API_URL || "/api";
 
+// Событие для AuthContext: сервер ответил 401 — сессии больше нет (истекла или админ заблокировал)
+export const SESSION_EXPIRED_EVENT = "jobpilot:session-expired";
+
 /**
  * @param {string} path путь от /api, например "/jobs.php"
  * @param {{ method?: string, body?: object | FormData, params?: object }} [options]
@@ -29,6 +32,10 @@ export async function request(path, { method = "GET", body, params } = {}) {
 
   try {
     const response = await fetch(url, options);
+    // На login.php 401 означает «неверный пароль», а не потерянную сессию
+    if (response.status === 401 && path !== "/auth/login.php") {
+      window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
+    }
     const json = await response.json().catch(() => null);
     if (!json) {
       return {

@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { getMe, loginRequest, logoutRequest, registerRequest } from "../api/auth.js";
 import { updateProfileRequest } from "../api/profile.js";
+import { SESSION_EXPIRED_EVENT } from "../api/request.js";
 
 const AuthContext = createContext(null);
 
@@ -22,6 +23,28 @@ export function AuthProvider({ children = null }) {
     return () => {
       isCancelled = true;
     };
+  }, []);
+
+  // Любой запрос получил 401 — сразу считаем пользователя вышедшим
+  useEffect(() => {
+    function handleSessionExpired() {
+      setUser(null);
+    }
+    window.addEventListener(SESSION_EXPIRED_EVENT, handleSessionExpired);
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, handleSessionExpired);
+  }, []);
+
+  // Вернулись на вкладку — перепроверяем сессию: админ мог заблокировать, пока вкладка была открыта
+  useEffect(() => {
+    function handleVisibilityChange() {
+      if (document.visibilityState !== "visible") return;
+      getMe().then((result) => {
+        // Нет связи с сервером — ничего не меняем; ответил null — сессии больше нет
+        if (result.ok) setUser(result.data);
+      });
+    }
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => document.removeEventListener("visibilitychange", handleVisibilityChange);
   }, []);
 
   /** @returns {Promise<{ ok: boolean, errors: object }>} */
