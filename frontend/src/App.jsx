@@ -121,10 +121,12 @@ function App() {
     navigate(query ? "/jobs?" + new URLSearchParams({ q: query }) : "/jobs");
   }
 
-  async function handleLogout() {
+  // Сначала уходим на главную: иначе ProtectedRoute текущей страницы
+  // увидит user = null и перекинет на /login
+  function handleLogout() {
     setMenuOpenedAt(null);
-    await logout();
     navigate("/");
+    logout();
   }
 
   return (

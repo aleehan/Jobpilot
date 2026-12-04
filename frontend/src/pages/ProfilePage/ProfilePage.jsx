@@ -121,9 +121,10 @@ function ProfilePage() {
     setIsSaved(true);
   }
 
-  async function handleLogout() {
-    await logout();
+  // Сначала уходим на главную, иначе ProtectedRoute перекинет на /login
+  function handleLogout() {
     navigate("/");
+    logout();
   }
 
   return (
