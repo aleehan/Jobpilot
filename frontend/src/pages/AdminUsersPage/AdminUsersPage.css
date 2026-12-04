@@ -1,0 +1,222 @@
+.admin-users-page {
+  padding-block: 32px 48px;
+  color: var(--gray-900);
+  background-color: var(--gray-00);
+  font-family: var(--font-family-base);
+}
+
+.admin-users-page__heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.admin-users-page__title {
+  margin: 0 0 8px;
+  font-size: 24px;
+  font-weight: 500;
+}
+
+.admin-users-page__subtitle {
+  margin: 0;
+  color: var(--gray-600);
+}
+
+.admin-users-page__back {
+  color: var(--primary-500);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.admin-users-page__back:hover {
+  text-decoration: underline;
+}
+
+.admin-users-page__filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.admin-users-page__field {
+  display: block;
+}
+
+.admin-users-page__input {
+  width: 100%;
+  height: 48px;
+  padding: 0 16px;
+  border: 1px solid var(--gray-100);
+  border-radius: 4px;
+  background-color: var(--gray-00);
+  color: var(--gray-900);
+  font-family: inherit;
+  font-size: 16px;
+}
+
+.admin-users-page__input:focus {
+  border-color: var(--primary-500);
+  outline: none;
+}
+
+.admin-users-page__notice {
+  margin-bottom: 16px;
+}
+
+.admin-users-page__empty {
+  padding: 48px 16px;
+  color: var(--gray-500);
+  text-align: center;
+}
+
+.admin-users-page__table-wrap {
+  border: 1px solid var(--gray-100);
+  border-radius: 8px;
+  overflow-x: auto;
+}
+
+.admin-users-page__table {
+  width: 100%;
+  min-width: 760px;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.admin-users-page__table th,
+.admin-users-page__table td {
+  padding: 16px;
+  border-bottom: 1px solid var(--gray-100);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.admin-users-page__table th {
+  background-color: var(--gray-50);
+  color: var(--gray-700);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.admin-users-page__table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.admin-users-page__name {
+  display: block;
+  font-weight: 500;
+}
+
+.admin-users-page__email {
+  display: block;
+  margin-top: 4px;
+  color: var(--gray-500);
+  overflow-wrap: anywhere;
+}
+
+.admin-users-page__role {
+  text-transform: capitalize;
+}
+
+.admin-users-page__status {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.admin-users-page__status--active {
+  background-color: var(--success-50);
+  color: var(--success-600);
+}
+
+.admin-users-page__status--blocked {
+  background-color: var(--danger-50);
+  color: var(--danger-600);
+}
+
+.admin-users-page__actions {
+  text-align: right;
+}
+
+.admin-users-page__self {
+  color: var(--gray-400);
+}
+
+.admin-users-page__action {
+  padding: 8px 16px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  background-color: var(--gray-00);
+  font-family: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--transition-duration);
+}
+
+.admin-users-page__action--block {
+  color: var(--danger-500);
+}
+
+.admin-users-page__action--block:hover {
+  background-color: var(--danger-50);
+}
+
+.admin-users-page__action--unblock {
+  color: var(--primary-500);
+}
+
+.admin-users-page__action--unblock:hover {
+  background-color: var(--primary-50);
+}
+
+.admin-users-page__pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 24px;
+}
+
+.admin-users-page__page-button {
+  padding: 8px 16px;
+  border: 1px solid var(--gray-100);
+  border-radius: 4px;
+  background-color: var(--gray-00);
+  color: var(--gray-900);
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.admin-users-page__page-button:disabled {
+  color: var(--gray-300);
+  cursor: not-allowed;
+}
+
+.admin-users-page__page-info {
+  color: var(--gray-600);
+}
+
+.admin-users-page__modal-text {
+  margin: 0 0 24px;
+  color: var(--gray-600);
+  line-height: 1.6;
+}
+
+.admin-users-page__modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+@media (min-width: 768px) {
+  .admin-users-page__filters {
+    grid-template-columns: minmax(0, 1fr) 180px 180px auto auto;
+    align-items: center;
+  }
+}
