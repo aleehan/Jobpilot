@@ -1,11 +1,14 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { getCategories } from "../../api/categories.js";
+import { getJob } from "../../api/jobs.js";
+import Alert from "../../components/Alert/Alert.jsx";
 import Button from "../../components/Button/Button.jsx";
 import JobCard from "../../components/JobCard/JobCard.jsx";
-import { useApplications } from "../../context/ApplicationsContext.jsx";
+import Loader from "../../components/Loader/Loader.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
-import { useJobs } from "../../context/JobsContext.jsx";
-import { CATEGORIES, EMPLOYMENT_TYPES } from "../../utils/constants.js";
+import { useFetch } from "../../hooks/useFetch.js";
+import { EMPLOYMENT_TYPES } from "../../utils/constants.js";
 import ApplyModal from "../../components/ApplyModal/ApplyModal.jsx";
 import NotFoundPage from "../NotFoundPage/NotFoundPage.jsx";
 import "./JobDetailsPage.css";
@@ -30,33 +33,46 @@ const formatDate = (value) =>
     year: "numeric",
   });
 
+// Тексты ошибок jobs.php, которые означают «такой вакансии нет» (404 и неверный id)
+const NOT_FOUND_ERRORS = ["Job not found", "Invalid id"];
+
 function JobDetailsPage() {
   const { id } = useParams();
   const { user, isAuthenticated } = useAuth();
-  const { hasApplied } = useApplications();
-  const { jobs: allJobs, getJobById } = useJobs();
   const [isCopied, setIsCopied] = useState(false);
   const [isApplyOpen, setIsApplyOpen] = useState(false);
 
-  // Вакансия из JobsContext (У3)
-  const job = getJobById(id);
+  // Вакансия, has_applied и related приходят с сервера одним запросом.
+  // Зависит от user.id: после входа или выхода has_applied нужно получить заново.
+  const { data, loading, errors, reload } = useFetch(() => getJob(id), [id, user?.id]);
+  const { data: categories } = useFetch(() => getCategories(), []);
 
-  if (!job || !job.is_active) {
+  // При переходе на другую вакансию в data ещё лежит предыдущая: её показывать нельзя
+  const job = data && String(data.id) === String(id) ? data : null;
+
+  if (loading && !job) {
+    return <Loader label="Loading job..." />;
+  }
+  if (NOT_FOUND_ERRORS.includes(errors.form)) {
     return <NotFoundPage />;
+  }
+  if (!job) {
+    // Сервер недоступен или другая ошибка: сообщение и кнопка «Try again»
+    return (
+      <main className="job-details">
+        <div className="job-details__container" style={{ paddingBlock: "48px" }}>
+          <Alert type="error" message={errors.form || "Could not load the job"} onRetry={reload} />
+        </div>
+      </main>
+    );
   }
 
   const typeItem = EMPLOYMENT_TYPES.find((item) => item.value === job.employment_type);
-  const categoryItem = CATEGORIES.find((item) => item.value === job.category);
+  const categoryItem = (categories ?? []).find((item) => item.value === job.category);
   const typeLabel = typeItem ? typeItem.label : job.employment_type;
   const categoryLabel = categoryItem ? categoryItem.label : job.category;
   const salaryMin = job.salary_min.toLocaleString("en-US");
   const salaryMax = job.salary_max.toLocaleString("en-US");
-
-  // Похожие: сначала из той же категории, потом остальные. Показываем три.
-  const others = allJobs.filter((item) => item.is_active && item.id !== job.id);
-  const sameCategory = others.filter((item) => item.category === job.category);
-  const differentCategory = others.filter((item) => item.category !== job.category);
-  const relatedJobs = [...sameCategory, ...differentCategory].slice(0, 3);
 
   const handleApply = () => {
     setIsApplyOpen(true);
@@ -73,7 +89,8 @@ function JobDetailsPage() {
   };
 
   const renderApplyButton = () => {
-    if (user && user.role === "employer") {
+    // Откликаться могут только соискатели; сервер проверяет это ещё раз
+    if (user && user.role !== "candidate") {
       return null;
     }
     if (!isAuthenticated) {
@@ -83,7 +100,7 @@ function JobDetailsPage() {
         </Button>
       );
     }
-    if (hasApplied(user.id, job.id)) {
+    if (job.has_applied) {
       return (
         <Button size="lg" disabled>
           Already applied
@@ -219,7 +236,7 @@ function JobDetailsPage() {
           <section className="job-details__related">
             <h3 className="job-details__related-title">Related Jobs</h3>
             <div className="job-details__related-grid">
-              {relatedJobs.map((item) => (
+              {job.related.map((item) => (
                 <JobCard key={item.id} job={item} />
               ))}
             </div>
