@@ -239,3 +239,11 @@
     border-left: var(--dashboard-page-size-1) solid var(--gray-100);
   }
 }
+
+.dashboard-page__company-link {
+  color: inherit;
+}
+
+.dashboard-page__company-link:hover {
+  color: var(--primary-500);
+}

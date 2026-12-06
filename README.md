@@ -9,6 +9,7 @@ administrators manage users, categories and reports.
 
 **Candidate**
 - Job catalog with search, filters, sorting and pagination; job page with related jobs
+- Company name on cards and the job page opens the company page
 - **Recommendations:** desired category and skills in the profile. Jobs are scored
   (category 40% + share of matching skills 60%, skills are matched as whole words in the title,
   description and requirements). Catalog sorts by "Best match" by default, the home page shows
@@ -20,6 +21,8 @@ administrators manage users, categories and reports.
 - Create, edit, close and delete jobs; views, applications and % applied per job
 - Review applications, change status, download resumes, send a message to the candidate
 - Notifications about new applications and moderation
+- Company pages (`/companies/:id`): description, location, website, email and open jobs.
+  The owner edits them right on the page ("Edit company")
 
 **Administrator**
 - Reports, users (search, filters, block / unblock), categories CRUD

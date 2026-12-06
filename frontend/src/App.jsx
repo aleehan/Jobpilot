@@ -13,6 +13,7 @@ import ProfilePage from "./pages/ProfilePage/ProfilePage.jsx";
 import NotFoundPage from "./pages/NotFoundPage/NotFoundPage.jsx";
 import JobsPage from "./pages/JobsPage/JobsPage.jsx";
 import JobDetailsPage from "./pages/JobDetailsPage/JobDetailsPage.jsx";
+import CompanyPage from "./pages/CompanyPage/CompanyPage.jsx";
 import ApplySuccessPage from "./pages/ApplySuccessPage/ApplySuccessPage.jsx";
 import MyApplicationsPage from "./pages/MyApplicationsPage/MyApplicationsPage.jsx";
 import SavedJobsPage from "./pages/SavedJobsPage/SavedJobsPage.jsx";
@@ -167,6 +168,7 @@ function App() {
         <Route path="/" element={<HomePage />} />
         <Route path="/jobs" element={<JobsPage />} />
         <Route path="/jobs/:id" element={<JobDetailsPage />} />
+        <Route path="/companies/:id" element={<CompanyPage />} />
 
         {/* Гость (страницы сами редиректят вошедшего на /) */}
         <Route path="/login" element={<LoginPage />} />

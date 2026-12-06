@@ -166,7 +166,10 @@ function JobDetailsPage() {
               <div>
                 <h2 className="job-details__title">{job.title}</h2>
                 <p className="job-details__at">
-                  at {job.company}
+                  at{" "}
+                  <Link className="job-details__company-link" to={"/companies/" + job.company_id}>
+                    {job.company}
+                  </Link>
                   <span className="job-details__badge job-details__badge--type">
                     {typeLabel.replace(" ", "-")}
                   </span>

@@ -111,7 +111,6 @@ function is_valid_email(string $email): bool {
 // Числа — (int), флаги — (bool), даты — "YYYY-MM-DD".
 // ---------------------------------------------------------------------
 
-/** "2026-10-01 12:30:00" → "2026-10-01" */
 /** Уведомление пользователю (колокольчик в шапке). Вызывать внутри той же транзакции, что и само действие. */
 function notify(int $userId, string $message, ?int $applicationId = null): void {
     db()->prepare('INSERT INTO notifications (user_id, application_id, message) VALUES (?, ?, ?)')
@@ -129,6 +128,7 @@ function remember_session(): void {
     ]);
 }
 
+/** "2026-10-01 12:30:00" → "2026-10-01" */
 function format_date(?string $value): ?string {
     return $value === null ? null : substr($value, 0, 10);
 }
@@ -250,6 +250,7 @@ function format_job(array $row, array $requirements = []): array {
         $job['description'] = $row['description'];
     }
     // Необязательные поля: попадают в ответ, только если их выбрали в запросе
+    if (array_key_exists('company_id', $row)) $job['company_id'] = (int) $row['company_id'];
     if (array_key_exists('views_count', $row)) $job['views_count'] = (int) $row['views_count'];
     if (array_key_exists('is_blocked', $row)) $job['is_blocked'] = (bool) $row['is_blocked'];
     if (array_key_exists('is_saved', $row)) $job['is_saved'] = (bool) $row['is_saved'];
@@ -279,5 +280,6 @@ function format_application(array $row): array {
             $application[$key] = $row[$key];
         }
     }
+    if (array_key_exists('company_id', $row)) $application['company_id'] = (int) $row['company_id'];
     return $application;
 }

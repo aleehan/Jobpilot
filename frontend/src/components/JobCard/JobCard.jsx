@@ -43,7 +43,15 @@ function JobCard({ job = null, featured = false, onSaveChange }) {
         <div className="job-card__logo">{job.company.charAt(0).toUpperCase()}</div>
 
         <div className="job-card__info">
-          <p className="job-card__company">{job.company}</p>
+          <p className="job-card__company">
+            {job.company_id ? (
+              <Link className="job-card__company-link" to={"/companies/" + job.company_id}>
+                {job.company}
+              </Link>
+            ) : (
+              job.company
+            )}
+          </p>
           <p className="job-card__location">
             <svg
               className="job-card__icon"

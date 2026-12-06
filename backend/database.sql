@@ -36,6 +36,10 @@ CREATE TABLE companies (
   id          INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   employer_id INT UNSIGNED NOT NULL,
   name        VARCHAR(120) NOT NULL,
+  description VARCHAR(2000) NOT NULL DEFAULT '',  -- страница компании; редактирует владелец
+  location    VARCHAR(100)  NOT NULL DEFAULT '',
+  website     VARCHAR(255)  NOT NULL DEFAULT '',
+  email       VARCHAR(255)  NOT NULL DEFAULT '',
   created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   UNIQUE KEY uq_company_per_employer (employer_id, name),
   CONSTRAINT fk_companies_employer FOREIGN KEY (employer_id) REFERENCES users(id) ON DELETE CASCADE
@@ -208,17 +212,17 @@ INSERT INTO employment_types (id, slug, name) VALUES
 (4, 'remote',     'Remote'),
 (5, 'contract',   'Contract');
 
-INSERT INTO companies (id, employer_id, name, created_at) VALUES
-(1,  2, 'Google',            NOW() - INTERVAL 118 DAY),
-(2,  2, 'Jobpilot',          NOW() - INTERVAL 118 DAY),
-(3,  2, 'Bright Studio',     NOW() - INTERVAL 110 DAY),
-(4,  2, 'Atlas Finance',     NOW() - INTERVAL 100 DAY),
-(5,  2, 'Care Plus',         NOW() - INTERVAL 90 DAY),
-(6,  2, 'Northstar Digital', NOW() - INTERVAL 80 DAY),
-(7,  2, 'Pixel Lab',         NOW() - INTERVAL 70 DAY),
-(8,  2, 'CloudBridge',       NOW() - INTERVAL 60 DAY),
-(9,  4, 'Steppe Soft',       NOW() - INTERVAL 75 DAY),
-(10, 4, 'Nomad Logistics',   NOW() - INTERVAL 60 DAY);
+INSERT INTO companies (id, employer_id, name, description, location, website, email, created_at) VALUES
+(1,  2, 'Google', 'Global technology company building search, cloud and AI products. Our Almaty team works on developer tools and localisation for Central Asia.', 'Almaty, Kazakhstan', 'https://about.google', 'careers@google.example', NOW() - INTERVAL 118 DAY),
+(2,  2, 'Jobpilot', 'The job portal you are using right now. We connect candidates and employers across Kazakhstan.', 'Almaty, Kazakhstan', 'https://jobpilot.example', 'team@jobpilot.com', NOW() - INTERVAL 118 DAY),
+(3,  2, 'Bright Studio', 'Small design studio: brand identity, product design and illustrations for startups.', 'Astana, Kazakhstan', 'https://brightstudio.example', 'hello@brightstudio.example', NOW() - INTERVAL 110 DAY),
+(4,  2, 'Atlas Finance', 'Financial advisory and accounting services for small and medium businesses.', 'Almaty, Kazakhstan', '', 'hr@atlasfinance.example', NOW() - INTERVAL 100 DAY),
+(5,  2, 'Care Plus', 'Network of private clinics with a focus on family medicine.', 'Shymkent, Kazakhstan', 'https://careplus.example', '', NOW() - INTERVAL 90 DAY),
+(6,  2, 'Northstar Digital', 'Performance marketing agency: SEO, ads and analytics.', 'Remote', 'https://northstar.example', 'jobs@northstar.example', NOW() - INTERVAL 80 DAY),
+(7,  2, 'Pixel Lab', '', '', '', '', NOW() - INTERVAL 70 DAY),
+(8,  2, 'CloudBridge', 'Cloud infrastructure and DevOps consulting.', 'Almaty, Kazakhstan', 'https://cloudbridge.example', 'careers@cloudbridge.example', NOW() - INTERVAL 60 DAY),
+(9,  4, 'Steppe Soft', 'Kazakh software company making ERP systems for retail and logistics.', 'Astana, Kazakhstan', 'https://steppesoft.example', 'hr@steppesoft.kz', NOW() - INTERVAL 75 DAY),
+(10, 4, 'Nomad Logistics', 'Freight and warehouse operator with offices in five cities.', 'Karaganda, Kazakhstan', '', 'jobs@nomadlogistics.example', NOW() - INTERVAL 60 DAY);
 
 -- category_id: 1 design, 2 development, 3 marketing, 4 finance, 5 healthcare, 6 management
 -- employment_type_id: 1 full_time, 2 part_time, 3 internship, 4 remote, 5 contract

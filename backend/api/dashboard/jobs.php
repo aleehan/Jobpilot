@@ -28,7 +28,7 @@ const REQUIREMENTS_LIMIT = 20;
  */
 function fetch_employer_jobs(PDO $pdo, int $employerId, ?int $jobId = null): array {
     $sql =
-        "SELECT j.id, j.employer_id, j.title, co.name AS company, c.slug AS category,
+        "SELECT j.id, j.employer_id, j.title, co.id AS company_id, co.name AS company, c.slug AS category,
                 et.slug AS employment_type, j.salary_min, j.salary_max, j.location,
                 j.description, j.is_active, j.is_blocked, j.views_count, j.created_at,
                 COUNT(a.id)                              AS applications_count,
@@ -46,7 +46,7 @@ function fetch_employer_jobs(PDO $pdo, int $employerId, ?int $jobId = null): arr
         $params[] = $jobId;
     }
     // Все неагрегированные колонки перечислены явно: так запрос работает и в MariaDB с ONLY_FULL_GROUP_BY
-    $sql .= ' GROUP BY j.id, j.employer_id, j.title, co.name, c.slug, et.slug, j.salary_min,
+    $sql .= ' GROUP BY j.id, j.employer_id, j.title, co.id, co.name, c.slug, et.slug, j.salary_min,
                        j.salary_max, j.location, j.description, j.is_active, j.is_blocked,
                        j.views_count, j.created_at
               ORDER BY j.created_at DESC, j.id DESC';

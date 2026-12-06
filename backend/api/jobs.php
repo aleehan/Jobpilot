@@ -49,7 +49,7 @@ if (isset($_GET['id'])) {
     $stmt = $pdo->prepare(
         'SELECT j.id, j.employer_id, j.category_id, j.title, j.salary_min, j.salary_max, j.location,
                 j.description, j.is_active, j.views_count, DATE(j.created_at) AS created_at,
-                co.name AS company, c.slug AS category, et.slug AS employment_type,
+                co.id AS company_id, co.name AS company, c.slug AS category, et.slug AS employment_type,
                 (SELECT COUNT(*) FROM applications a WHERE a.job_id = j.id) AS applications_count,
                 EXISTS (SELECT 1 FROM applications a
                         WHERE a.job_id = j.id AND a.user_id = ?) AS has_applied'
@@ -78,7 +78,7 @@ if (isset($_GET['id'])) {
     $stmt = $pdo->prepare(
         'SELECT j.id, j.employer_id, j.title, j.salary_min, j.salary_max, j.location,
                 j.is_active, DATE(j.created_at) AS created_at,
-                co.name AS company, c.slug AS category, et.slug AS employment_type'
+                co.id AS company_id, co.name AS company, c.slug AS category, et.slug AS employment_type'
         . JOB_FROM .
         ' WHERE j.category_id = ? AND j.id <> ? AND j.is_active = 1
           ORDER BY j.created_at DESC, j.id DESC
@@ -155,7 +155,7 @@ $offset = ($page - 1) * $perPage;
 $stmt = $pdo->prepare(
     'SELECT j.id, j.employer_id, j.title, j.salary_min, j.salary_max, j.location,
             j.is_active, j.views_count, DATE(j.created_at) AS created_at,
-            co.name AS company, c.slug AS category, et.slug AS employment_type'
+            co.id AS company_id, co.name AS company, c.slug AS category, et.slug AS employment_type'
     . $extraSql . JOB_FROM . $whereSql .
     ' ORDER BY ' . $orderSql .
     ' LIMIT ' . (int) $perPage . ' OFFSET ' . (int) $offset

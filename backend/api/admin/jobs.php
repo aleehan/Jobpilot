@@ -18,7 +18,7 @@ $pdo = db();
 $select =
     "SELECT j.id, j.employer_id, j.title, j.salary_min, j.salary_max, j.location,
             j.is_active, j.is_blocked, j.views_count, DATE(j.created_at) AS created_at,
-            co.name AS company, c.slug AS category, et.slug AS employment_type,
+            co.id AS company_id, co.name AS company, c.slug AS category, et.slug AS employment_type,
             CONCAT(u.first_name, ' ', u.last_name) AS employer_name, u.email AS employer_email,
             (SELECT COUNT(*) FROM applications a WHERE a.job_id = j.id) AS applications_count
      FROM jobs j

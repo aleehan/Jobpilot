@@ -20,7 +20,7 @@ $limit = min(int_param('limit') ?? 3, 12);
 $stmt = db()->prepare(
     'SELECT j.id, j.employer_id, j.title, j.salary_min, j.salary_max, j.location,
             j.is_active, j.views_count, DATE(j.created_at) AS created_at,
-            co.name AS company, c.slug AS category, et.slug AS employment_type,
+            co.id AS company_id, co.name AS company, c.slug AS category, et.slug AS employment_type,
             EXISTS (SELECT 1 FROM saved_jobs s WHERE s.job_id = j.id AND s.user_id = ?) AS is_saved'
     . $matchSql .
     ' FROM jobs j

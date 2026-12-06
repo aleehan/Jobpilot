@@ -153,7 +153,10 @@ function DashboardPage() {
                     {job.title}
                   </Link>
                   <p className="dashboard-page__meta">
-                    {job.company} · {job.location}
+                    <Link className="dashboard-page__company-link" to={`/companies/${job.company_id}`}>
+                      {job.company}
+                    </Link>{" "}
+                    · {job.location}
                   </p>
                   <p className="dashboard-page__meta">
                     {EMPLOYMENT_TYPES.find((type) => type.value === job.employment_type)?.label ??

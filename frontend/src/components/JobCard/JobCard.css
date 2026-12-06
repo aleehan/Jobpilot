@@ -126,3 +126,15 @@
 .job-card__bookmark:hover {
   color: var(--primary-500);
 }
+/* Название компании ведёт на её страницу */
+.job-card__company-link {
+  position: relative;
+  z-index: 1;
+  color: inherit;
+  text-decoration: none;
+}
+
+.job-card__company-link:hover {
+  color: var(--primary-500);
+  text-decoration: underline;
+}

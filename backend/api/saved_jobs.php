@@ -15,7 +15,7 @@ if ($method === 'GET') {
     $stmt = $pdo->prepare(
         'SELECT j.id, j.employer_id, j.title, j.salary_min, j.salary_max, j.location,
                 j.is_active, j.views_count, DATE(j.created_at) AS created_at, 1 AS is_saved,
-                co.name AS company, c.slug AS category, et.slug AS employment_type,
+                co.id AS company_id, co.name AS company, c.slug AS category, et.slug AS employment_type,
                 s.created_at AS saved_at
          FROM saved_jobs s
          JOIN jobs j ON j.id = s.job_id

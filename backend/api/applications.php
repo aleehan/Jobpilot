@@ -45,7 +45,7 @@ function fetch_applications(PDO $pdo, int $userId, ?int $applicationId = null): 
                 r.original_name AS resume_name,
                 j.title AS job_title, j.location, j.salary_min, j.salary_max,
                 j.is_active AS job_is_active,
-                co.name AS company, et.slug AS employment_type
+                co.id AS company_id, co.name AS company, et.slug AS employment_type
          FROM applications a
          JOIN jobs j ON j.id = a.job_id
          JOIN companies co ON co.id = j.company_id

@@ -334,3 +334,12 @@
     font-size: 14px;
     font-weight: 500;
 }
+
+.job-details__company-link {
+  color: var(--primary-500);
+  text-decoration: none;
+}
+
+.job-details__company-link:hover {
+  text-decoration: underline;
+}
