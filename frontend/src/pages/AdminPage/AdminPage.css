@@ -1,0 +1,276 @@
+.admin-page {
+  padding-block: 32px 48px;
+  color: var(--gray-900);
+  background-color: var(--gray-00);
+  font-family: var(--font-family-base);
+}
+
+.admin-page__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 32px;
+}
+
+.admin-page__content {
+  min-width: 0;
+}
+
+/* Заголовок */
+
+.admin-page__heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.admin-page__title {
+  margin: 0 0 12px;
+  font-size: 24px;
+  font-weight: 500;
+}
+
+.admin-page__subtitle {
+  margin: 0;
+  color: var(--gray-600);
+  line-height: 1.6;
+}
+
+.admin-page__refresh {
+  padding: 12px 20px;
+  border: 1px solid var(--primary-500);
+  border-radius: 4px;
+  background-color: var(--gray-00);
+  color: var(--primary-500);
+  font-family: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--transition-duration);
+}
+
+.admin-page__refresh:hover:not(:disabled) {
+  background-color: var(--primary-50);
+}
+
+.admin-page__refresh:disabled {
+  color: var(--gray-400);
+  border-color: var(--gray-200);
+  cursor: progress;
+}
+
+.admin-page__refresh:focus-visible {
+  outline: 2px solid var(--primary-500);
+  outline-offset: 2px;
+}
+
+/* Карточки с итогами */
+
+.admin-page__stats {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+}
+
+/* Панели */
+
+.admin-page__overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  margin-top: 24px;
+}
+
+.admin-page__overview .admin-page__panel {
+  margin-top: 0;
+}
+
+.admin-page__panel {
+  margin-top: 24px;
+  border: 1px solid var(--gray-100);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.admin-page__panel-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--gray-100);
+}
+
+.admin-page__section-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.admin-page__note {
+  margin: 0;
+  color: var(--gray-500);
+  font-size: 14px;
+}
+
+.admin-page__empty {
+  margin: 0;
+  padding: 32px 24px;
+  color: var(--gray-500);
+  text-align: center;
+}
+
+/* Короткие факты */
+
+.admin-page__facts {
+  display: grid;
+  margin: 0;
+  padding: 8px 24px;
+}
+
+.admin-page__fact {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--gray-50);
+}
+
+.admin-page__fact:last-child {
+  border-bottom: none;
+}
+
+.admin-page__fact dt {
+  color: var(--gray-600);
+}
+
+.admin-page__fact dd {
+  margin: 0;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Отклики по статусам */
+
+.admin-page__bars {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 24px;
+  list-style: none;
+}
+
+.admin-page__bar-row {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr) 32px;
+  align-items: center;
+  gap: 12px;
+}
+
+.admin-page__bar {
+  height: 10px;
+  border-radius: 5px;
+  background-color: var(--gray-50);
+  overflow: hidden;
+}
+
+.admin-page__bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background-color: var(--primary-500);
+}
+
+.admin-page__bar-fill--pending {
+  background-color: var(--warning-500);
+}
+
+.admin-page__bar-fill--accepted {
+  background-color: var(--success-500);
+}
+
+.admin-page__bar-fill--rejected {
+  background-color: var(--danger-500);
+}
+
+.admin-page__bar-value {
+  text-align: right;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Таблицы отчётов */
+
+.admin-page__table-wrap {
+  overflow-x: auto;
+}
+
+.admin-page__table-wrap:focus-visible {
+  outline: 2px solid var(--primary-500);
+  outline-offset: -2px;
+}
+
+.admin-page__table {
+  width: 100%;
+  min-width: 560px;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.admin-page__table th,
+.admin-page__table td {
+  padding: 14px 24px;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.admin-page__table th {
+  background-color: var(--gray-50);
+  color: var(--gray-600);
+  font-size: 12px;
+  font-weight: 500;
+  text-transform: uppercase;
+}
+
+.admin-page__table td {
+  border-top: 1px solid var(--gray-100);
+  overflow-wrap: anywhere;
+}
+
+.admin-page__table tbody tr:hover {
+  background-color: var(--gray-50);
+}
+
+.admin-page__table .admin-page__cell--numeric {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 768px) {
+  .admin-page__title {
+    font-size: 28px;
+  }
+
+  .admin-page__stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1200px) {
+  .admin-page__overview {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .admin-page__layout {
+    grid-template-columns: 224px minmax(0, 1fr);
+  }
+
+  .admin-page__content {
+    padding-left: 32px;
+    border-left: 1px solid var(--gray-100);
+  }
+}
