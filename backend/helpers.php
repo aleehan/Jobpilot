@@ -2,6 +2,9 @@
 // backend/helpers.php — общие функции для всех эндпоинтов.
 // Владелец: Участник 1. Новые функции добавляются только через него.
 
+/** Сколько живёт вход с галочкой «Remember Me» */
+const REMEMBER_ME_SECONDS = 30 * 24 * 60 * 60;
+
 // ---------------------------------------------------------------------
 // База данных
 // ---------------------------------------------------------------------
@@ -109,6 +112,17 @@ function is_valid_email(string $email): bool {
 // ---------------------------------------------------------------------
 
 /** "2026-10-01 12:30:00" → "2026-10-01" */
+/** Cookie сессии на 30 дней, чтобы вход пережил закрытие браузера («Remember Me») */
+function remember_session(): void {
+    setcookie(session_name(), session_id(), [
+        'expires'  => time() + REMEMBER_ME_SECONDS,
+        'path'     => '/',
+        'httponly' => true,
+        'samesite' => 'Lax',
+        'secure'   => !empty($_SERVER['HTTPS']),
+    ]);
+}
+
 function format_date(?string $value): ?string {
     return $value === null ? null : substr($value, 0, 10);
 }

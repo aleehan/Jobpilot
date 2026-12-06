@@ -12,6 +12,9 @@ error_reporting(E_ALL);
 header('Content-Type: application/json; charset=utf-8');
 header('X-Content-Type-Options: nosniff');
 
+// Сессия живёт на сервере до 30 дней (нужно для «Remember Me»; по умолчанию PHP хранит 24 минуты)
+ini_set('session.gc_maxlifetime', (string) REMEMBER_ME_SECONDS);
+
 session_set_cookie_params([
     'lifetime' => 0,
     'path'     => '/',

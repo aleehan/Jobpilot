@@ -29,7 +29,7 @@ function LoginPage() {
   const { isAuthenticated, login } = useAuth();
   const navigate = useNavigate();
 
-  const [values, setValues] = useState({ email: "", password: "" });
+  const [values, setValues] = useState({ email: "", password: "", remember: false });
   const [errors, setErrors] = useState({});
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -61,7 +61,7 @@ function LoginPage() {
 
     // 2. Серверная проверка: POST /auth/login.php (401 — неверная пара, 403 — заблокирован)
     setSubmitting(true);
-    const result = await login(values.email, values.password);
+    const result = await login(values.email, values.password, values.remember);
     setSubmitting(false);
     if (!result.ok) {
       setErrors(result.errors);
@@ -172,12 +172,15 @@ function LoginPage() {
 
             <div className="login-page__options">
               <label className="login-page__remember">
-                <input type="checkbox" name="remember" className="login-page__checkbox" />
+                <input
+                  type="checkbox"
+                  name="remember"
+                  className="login-page__checkbox"
+                  checked={values.remember}
+                  onChange={(event) => setValues({ ...values, remember: event.target.checked })}
+                />
                 Remember Me
               </label>
-              <button type="button" className="login-page__forgot">
-                Forget password
-              </button>
             </div>
 
             <Button type="submit" size="lg" fullWidth disabled={submitting}>
