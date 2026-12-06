@@ -129,7 +129,6 @@ function Header({
     <div className={`header__actions header__actions--${modifier}`}>
       {userName ? (
         <>
-          {modifier === "desktop" && notifications}
           <Link to={profileHref} className="header__button header__button--outline header__user">
             <UserIcon />
             <span className="header__user-name">{userName}</span>
@@ -197,6 +196,9 @@ function Header({
               />
             </label>
           </form>
+
+          {/* Колокольчик один на все размеры экрана: на телефоне — рядом с бургером */}
+          {notifications && <div className="header__bell">{notifications}</div>}
 
           {renderActions("desktop")}
 

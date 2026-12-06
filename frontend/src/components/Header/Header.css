@@ -99,10 +99,10 @@
 /*Main bar (mobile first)*/
 .header__main-inner {
     display: grid;
-    grid-template-columns: 1fr auto;
+    grid-template-columns: 1fr auto auto;
     grid-template-areas:
-    'logo burger'
-    'search search';
+    'logo bell burger'
+    'search search search';
     align-items: center;
     gap: 12px;
     padding-top: 12px;
@@ -227,6 +227,11 @@
 }
 
 /* Burger*/
+.header__bell {
+    grid-area: bell;
+    justify-self: end;
+}
+
 .header__burger {
     grid-area: burger;
     display: inline-flex;
@@ -327,8 +332,8 @@
     }
 
     .header__main-inner {
-        grid-template-columns: auto 1fr auto;
-        grid-template-areas: 'logo search burger';
+        grid-template-columns: auto 1fr auto auto;
+        grid-template-areas: 'logo search bell burger';
         gap: 24px;
         min-height: 96px;
     }
@@ -359,8 +364,8 @@
     }
 
     .header__main-inner {
-        grid-template-columns: auto minmax(0, 670px) 1fr;
-        grid-template-areas: 'logo search actions';
+        grid-template-columns: auto minmax(0, 670px) 1fr auto;
+        grid-template-areas: 'logo search bell actions';
         gap: 32px;
     }
 

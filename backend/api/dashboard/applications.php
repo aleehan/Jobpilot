@@ -114,6 +114,8 @@ if (!is_string($status) || !in_array($status, APPLICATION_STATUSES, true)) {
 
 // comment не прислали — сообщение не меняется
 $hasComment = array_key_exists('comment', $input);
+// Массив или объект вместо текста — ошибка, а не молчаливое удаление сообщения
+if ($hasComment && !is_string($input['comment'])) json_error(['comment' => 'Message must be text'], 422);
 $comment = $hasComment ? clean_text($input['comment'], 501) : '';
 if (mb_strlen($comment) > 500) json_error(['comment' => 'Message must be at most 500 characters'], 422);
 

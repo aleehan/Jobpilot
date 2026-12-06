@@ -47,7 +47,7 @@
   top: calc(100% + 8px);
   right: 0;
   z-index: 20;
-  width: 340px;
+  width: min(340px, calc(100vw - 32px));
   max-height: 420px;
   overflow-y: auto;
   border: 1px solid var(--gray-100);
@@ -108,4 +108,11 @@
 .notification-bell__time {
   color: var(--gray-500);
   font-size: 12px;
+}
+
+/* На телефоне и планшете справа от колокольчика ещё бургер: сдвигаем список, чтобы он не уходил за левый край */
+@media (max-width: 1023px) {
+  .notification-bell__panel {
+    right: -52px;
+  }
 }
