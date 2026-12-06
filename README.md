@@ -5,6 +5,26 @@ administrators manage users, categories and reports.
 
 **Stack:** React + Vite (frontend), plain PHP 8.1+ without frameworks (API), MySQL / MariaDB.
 
+## Features
+
+**Candidate**
+- Job catalog with search, filters, sorting and pagination; job page with related jobs
+- **Recommendations:** desired category and skills in the profile. Jobs are scored
+  (category 40% + share of matching skills 60%, skills are matched as whole words in the title,
+  description and requirements). Catalog sorts by "Best match" by default, the home page shows
+  "Recommended for you", the job page shows the match and which skills the job needs
+- Apply with a PDF/DOC/DOCX resume, withdraw a pending application, read employer messages
+- Saved jobs (bookmark on cards and the job page), notifications bell, change password, Remember Me
+
+**Employer**
+- Create, edit, close and delete jobs; views, applications and % applied per job
+- Review applications, change status, download resumes, send a message to the candidate
+- Notifications about new applications and moderation
+
+**Administrator**
+- Reports, users (search, filters, block / unblock), categories CRUD
+- Job moderation: hide a job from the catalog (the employer cannot re-publish it)
+
 ## Local setup (Windows + XAMPP)
 
 1. Install [XAMPP](https://www.apachefriends.org/). In XAMPP Control Panel start **MySQL** only (Apache is not needed).
@@ -37,7 +57,7 @@ Password for every account: `password123`
 
 | Role      | Email                                  | Purpose                                         |
 |-----------|----------------------------------------|-------------------------------------------------|
-| candidate | candidate@jobpilot.com                 | Main candidate, 3 applications                  |
+| candidate | candidate@jobpilot.com                 | Main candidate: React skills, saved jobs, unread notification |
 | employer  | employer@jobpilot.com                  | Main employer, 8 jobs                           |
 | admin     | admin@jobpilot.com                     | Administrator                                   |
 | employer  | hr@steppesoft.kz                       | Second employer: other employers' jobs are hidden |
@@ -52,7 +72,7 @@ backend/
   config.example.php   copy to config.php (config.php is not in Git)
   init.php             required by every endpoint: session, JSON headers, error handler
   helpers.php          db(), json_response(), require_role(), format_*() ...
-  database.sql         schema (9 tables) + test data
+  database.sql         schema (12 tables) + test data
   api/                 one PHP file per resource, e.g. api/auth/login.php
 frontend/
   src/api/request.js   the only place that calls fetch
