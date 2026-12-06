@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { CATEGORIES, EMPLOYMENT_TYPES } from "../../utils/constants.js";
+import { EMPLOYMENT_TYPES } from "../../utils/constants.js";
 import "./JobFilters.css";
 
 const SALARY_OPTIONS = [
@@ -22,12 +22,18 @@ const EMPTY_FILTERS = { category: "", type: "", salary_min: 0 };
 /**
  * @typedef {Object} JobFiltersProps
  * @property {JobFiltersValues} [values] текущие применённые фильтры
+ * @property {{ value: string, label: string }[]} [categories] категории с сервера (getCategories)
  * @property {(filters: JobFiltersValues) => void} [onApply] нажатие «Apply Filter» или «Clear all»
  * @property {() => void} [onClose] закрытие панели
  */
 
 /** @param {JobFiltersProps} props */
-function JobFilters({ values = EMPTY_FILTERS, onApply = () => {}, onClose = () => {} }) {
+function JobFilters({
+  values = EMPTY_FILTERS,
+  categories = [],
+  onApply = () => {},
+  onClose = () => {},
+}) {
   // Выбор хранится здесь, пока пользователь не нажмёт «Apply Filter»
   const [category, setCategory] = useState(values.category);
   const [type, setType] = useState(values.type);
@@ -43,7 +49,7 @@ function JobFilters({ values = EMPTY_FILTERS, onApply = () => {}, onClose = () =
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [onClose]);
 
-  const categoryItem = CATEGORIES.find((item) => item.value === category);
+  const categoryItem = categories.find((item) => item.value === category);
   const typeItem = EMPLOYMENT_TYPES.find((item) => item.value === type);
   const salaryItem = SALARY_OPTIONS.find((item) => item.value === salaryMin && item.value > 0);
 
@@ -141,7 +147,7 @@ function JobFilters({ values = EMPTY_FILTERS, onApply = () => {}, onClose = () =
                   All Category
                 </button>
               </li>
-              {CATEGORIES.map((item) => (
+              {categories.map((item) => (
                 <li key={item.value}>
                   <button
                     className={
@@ -231,4 +237,3 @@ function JobFilters({ values = EMPTY_FILTERS, onApply = () => {}, onClose = () =
 }
 
 export default JobFilters;
-

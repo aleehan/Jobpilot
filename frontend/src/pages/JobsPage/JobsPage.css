@@ -80,3 +80,40 @@
 .jobs-page__search {
   margin-bottom: 24px;
 }
+.jobs-page__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.jobs-page__count {
+  margin: 0;
+  color: var(--gray-600);
+}
+
+.jobs-page__sort {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--gray-600);
+  font-size: 14px;
+}
+
+.jobs-page__sort-select {
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--gray-100);
+  border-radius: 4px;
+  background-color: var(--gray-00);
+  color: var(--gray-900);
+  font-family: inherit;
+  font-size: 14px;
+}
+
+.jobs-page__grid--loading {
+  opacity: 0.5;
+  transition: opacity var(--transition-duration);
+}

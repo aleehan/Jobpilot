@@ -1,9 +1,11 @@
 import { useNavigate } from "react-router-dom";
+import { getMyApplications } from "../../api/applications.js";
+import Alert from "../../components/Alert/Alert.jsx";
 import Button from "../../components/Button/Button.jsx";
+import Loader from "../../components/Loader/Loader.jsx";
 import StatusBadge from "../../components/StatusBadge/StatusBadge.jsx";
-import { useApplications } from "../../context/ApplicationsContext.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
-import { useJobs } from "../../context/JobsContext.jsx";
+import { useFetch } from "../../hooks/useFetch.js";
 import { EMPLOYMENT_TYPES } from "../../utils/constants.js";
 import "./MyApplicationsPage.css";
 
@@ -55,23 +57,31 @@ const formatDate = (value) =>
 
 function MyApplicationsPage() {
   const navigate = useNavigate();
-  const { user, logout } = useAuth();
-  const { getApplicationsByUser } = useApplications();
-  const { getJobById } = useJobs();
+  const { logout } = useAuth();
 
-  // Новые отклики сверху
-  const myApplications = user ? [...getApplicationsByUser(user.id)] : [];
-  myApplications.sort((a, b) => b.created_at.localeCompare(a.created_at) || b.id - a.id);
+  // Отклики приходят с сервера уже отсортированными: новые сверху (Q5)
+  const { data, loading, errors, reload } = useFetch(() => getMyApplications(), []);
 
-  // Вакансия для каждого отклика берётся из JobsContext (У3)
-  const rows = myApplications.map((application) => ({
+  // Данные вакансии лежат прямо в отклике. Неактивную вакансию открыть нельзя (404), поэтому job = null
+  const rows = (data ?? []).map((application) => ({
     application,
-    job: getJobById(application.job_id),
+    job: application.job_is_active
+      ? {
+          id: application.job_id,
+          title: application.job_title,
+          company: application.company,
+          location: application.location,
+          employment_type: application.employment_type,
+          salary_min: application.salary_min,
+          salary_max: application.salary_max,
+        }
+      : null,
   }));
 
+  // Сначала уходим на главную: иначе ProtectedRoute перекинет на /login
   const handleLogout = () => {
-    logout();
     navigate("/");
+    logout();
   };
 
   return (
@@ -105,7 +115,11 @@ function MyApplicationsPage() {
             Applied Jobs <span className="my-applications__count">({rows.length})</span>
           </h1>
 
-          {rows.length === 0 ? (
+          {loading && !data ? (
+            <Loader label="Loading applications..." />
+          ) : errors.form ? (
+            <Alert type="error" message={errors.form} onRetry={reload} />
+          ) : rows.length === 0 ? (
             <div className="my-applications__empty">
               <p className="my-applications__empty-text">
                 You haven&apos;t applied to any jobs yet.
@@ -131,7 +145,7 @@ function MyApplicationsPage() {
                     <li key={application.id} className="my-applications__row">
                       <div className="my-applications__job">
                         <div className="my-applications__logo">
-                          {job ? job.company.charAt(0).toUpperCase() : "?"}
+                          {application.company.charAt(0).toUpperCase()}
                         </div>
                         {job ? (
                           <div className="my-applications__job-info">
@@ -154,9 +168,12 @@ function MyApplicationsPage() {
                             </p>
                           </div>
                         ) : (
-                          <p className="my-applications__job-title">
-                            This job is no longer available
-                          </p>
+                          <div className="my-applications__job-info">
+                            <p className="my-applications__job-title">{application.job_title}</p>
+                            <p className="my-applications__job-meta">
+                              This job is no longer available
+                            </p>
+                          </div>
                         )}
                       </div>
 

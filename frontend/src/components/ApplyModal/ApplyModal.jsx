@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useApplications } from "../../context/ApplicationsContext.jsx";
+import { createApplication } from "../../api/applications.js";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { validateApplication } from "../../utils/applicationValidation.js";
 import { RESUME_ALLOWED_EXTENSIONS, RESUME_MAX_SIZE_MB } from "../../utils/constants.js";
+import Alert from "../Alert/Alert.jsx";
 import Button from "../Button/Button.jsx";
 import Input from "../Input/Input.jsx";
 import Modal from "../Modal/Modal.jsx";
@@ -24,7 +25,6 @@ import "./ApplyModal.css";
 function ApplyModal({ job = null, onClose = () => {} }) {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { addApplication } = useApplications();
 
   // Имя, email и телефон подставляются из профиля
   const [values, setValues] = useState({
@@ -35,6 +35,7 @@ function ApplyModal({ job = null, onClose = () => {} }) {
   });
   const [resumeFile, setResumeFile] = useState(null);
   const [errors, setErrors] = useState({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   if (!job || !user) {
     return null;
@@ -55,8 +56,9 @@ function ApplyModal({ job = null, onClose = () => {} }) {
     clearError("resume");
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
+    if (isSubmitting) return; // повторное нажатие, пока идёт отправка
 
     const nextErrors = validateApplication(values, resumeFile);
     setErrors(nextErrors);
@@ -64,15 +66,25 @@ function ApplyModal({ job = null, onClose = () => {} }) {
       return;
     }
 
-    addApplication({
-      job_id: job.id,
-      user_id: user.id,
-      full_name: values.full_name.trim(),
-      email: values.email.trim(),
-      phone: values.phone.trim(),
-      cover_letter: values.cover_letter.trim(),
-      resume_name: resumeFile.name,
-    });
+    // Файл отправляется как multipart/form-data: JSON его передать не может
+    const formData = new FormData();
+    formData.append("job_id", job.id);
+    formData.append("full_name", values.full_name.trim());
+    formData.append("email", values.email.trim());
+    formData.append("phone", values.phone.trim());
+    formData.append("cover_letter", values.cover_letter.trim());
+    formData.append("resume", resumeFile);
+
+    setIsSubmitting(true);
+    const result = await createApplication(formData);
+    setIsSubmitting(false);
+
+    if (!result.ok) {
+      // Сервер проверил всё ещё раз: 422 по полям, 409 «уже откликался», 413 «файл велик»
+      setErrors(result.errors);
+      return;
+    }
+
     onClose();
     navigate("/apply/success", { state: { jobTitle: job.title } });
   };
@@ -135,11 +147,15 @@ function ApplyModal({ job = null, onClose = () => {} }) {
           {errors.resume && <p className="apply-modal__error">{errors.resume}</p>}
         </div>
 
+        {errors.form && <Alert type="error" message={errors.form} />}
+
         <div className="apply-modal__actions">
-          <Button variant="outline" onClick={onClose}>
+          <Button variant="outline" disabled={isSubmitting} onClick={onClose}>
             Cancel
           </Button>
-          <Button type="submit">Apply Now →</Button>
+          <Button type="submit" disabled={isSubmitting}>
+            {isSubmitting ? "Sending..." : "Apply Now →"}
+          </Button>
         </div>
       </form>
     </Modal>

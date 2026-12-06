@@ -1,77 +1,130 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { getCategories } from "../../api/categories.js";
+import { getJobs } from "../../api/jobs.js";
+import Alert from "../../components/Alert/Alert.jsx";
 import JobCard from "../../components/JobCard/JobCard.jsx";
 import JobFilters from "../../components/JobFilters/JobFilters.jsx";
+import Loader from "../../components/Loader/Loader.jsx";
+import Pagination from "../../components/Pagination/Pagination.jsx";
 import SearchBar from "../../components/SearchBar/SearchBar.jsx";
-import { useJobs } from "../../context/JobsContext.jsx";
+import { useFetch } from "../../hooks/useFetch.js";
 import "./JobsPage.css";
 
-// Приводим к нижнему регистру и убираем пробелы и дефисы: «Front-end» найдёт «Frontend»
-const normalize = (text) => text.toLowerCase().replace(/[-\s]/g, "");
-
-// Записывает параметр в адрес, а пустое значение удаляет
-const setParam = (params, key, value) => {
-  if (value) {
-    params.set(key, String(value));
-  } else {
-    params.delete(key);
-  }
-};
+const SORT_OPTIONS = [
+  { value: "newest", label: "Newest first" },
+  { value: "salary_desc", label: "Salary: high to low" },
+  { value: "salary_asc", label: "Salary: low to high" },
+];
 
 function JobsPage() {
+  // Все фильтры, сортировка и страница живут в адресе (/jobs?category=design&sort=salary_desc&page=2):
+  // страницу можно обновить F5 или отправить ссылкой, кнопка «Назад» работает
   const [searchParams, setSearchParams] = useSearchParams();
-  const { jobs: allJobs } = useJobs();
   const q = searchParams.get("q") || "";
   const location = searchParams.get("location") || "";
   const category = searchParams.get("category") || "";
   const type = searchParams.get("type") || "";
   const salaryMin = Number(searchParams.get("salary_min")) || 0;
+  const sort = searchParams.get("sort") || "newest";
+  const page = Number(searchParams.get("page")) || 1;
 
   // Текст в полях, пока пользователь печатает. В адрес он попадает по кнопке «Find Job».
   const [queryInput, setQueryInput] = useState(q);
   const [locationInput, setLocationInput] = useState(location);
   const [isFiltersOpen, setIsFiltersOpen] = useState(false);
 
-  // Остальные параметры в адресе сохраняются
-  const handleSubmit = () => {
+  // Вакансии грузятся заново при любом изменении адреса, страница при этом не перезагружается
+  const { data, loading, errors, reload } = useFetch(
+    () => getJobs({ q, location, category, type, salary_min: salaryMin, sort, page }),
+    [searchParams.toString()],
+  );
+  const { data: categories } = useFetch(() => getCategories(), []);
+
+  /** Меняет параметры в адресе; пустое значение удаляет параметр, любой новый фильтр возвращает на 1-ю страницу */
+  function updateParams(changes) {
     const next = new URLSearchParams(searchParams);
-    setParam(next, "q", queryInput.trim());
-    setParam(next, "location", locationInput.trim());
+    for (const [key, value] of Object.entries(changes)) {
+      const isEmpty =
+        value === "" || value === 0 || value === null || (key === "sort" && value === "newest");
+      if (isEmpty || (key === "page" && value === 1)) next.delete(key);
+      else next.set(key, String(value));
+    }
+    if (!("page" in changes)) next.delete("page");
     setSearchParams(next);
+  }
+
+  const handleSubmit = () => {
+    updateParams({ q: queryInput.trim(), location: locationInput.trim() });
   };
 
   const handlePopularSelect = (value) => {
     setQueryInput(value);
-    const next = new URLSearchParams(searchParams);
-    setParam(next, "q", value);
-    setParam(next, "location", locationInput.trim());
-    setSearchParams(next);
+    updateParams({ q: value, location: locationInput.trim() });
   };
 
   const handleFiltersApply = (filters) => {
-    const next = new URLSearchParams(searchParams);
-    setParam(next, "category", filters.category);
-    setParam(next, "type", filters.type);
-    setParam(next, "salary_min", filters.salary_min);
-    setSearchParams(next);
+    updateParams({
+      category: filters.category,
+      type: filters.type,
+      salary_min: filters.salary_min,
+    });
     setIsFiltersOpen(false);
   };
 
-  // Вакансии берём из JobsContext (У3): всё, что добавил или удалил работодатель, видно здесь
-  const query = normalize(q);
-  const place = normalize(location);
-  const jobs = allJobs.filter((job) => {
-    if (!job.is_active) {
-      return false;
+  const handlePageChange = (nextPage) => {
+    updateParams({ page: nextPage });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  function renderResults() {
+    // Первая загрузка — индикатор; при смене фильтра старые карточки остаются на месте
+    if (loading && !data) return <Loader label="Loading jobs..." />;
+    if (errors.form) return <Alert type="error" message={errors.form} onRetry={reload} />;
+    if (!data || data.items.length === 0) {
+      return <p className="jobs-page__empty">No jobs found</p>;
     }
-    const matchesQuery =
-      !query || normalize(job.title).includes(query) || normalize(job.company).includes(query);
-    const matchesLocation = !place || normalize(job.location).includes(place);
-    const matchesCategory = !category || job.category === category;
-    const matchesType = !type || job.employment_type === type;
-    const matchesSalary = !salaryMin || job.salary_max >= salaryMin;
-    return matchesQuery && matchesLocation && matchesCategory && matchesType && matchesSalary;
-  });
+
+    return (
+      <>
+        <div className="jobs-page__toolbar">
+          <p className="jobs-page__count">
+            {data.total} {data.total === 1 ? "job" : "jobs"} found
+          </p>
+          <label className="jobs-page__sort">
+            Sort by
+            <select
+              className="jobs-page__sort-select"
+              value={sort}
+              onChange={(event) => updateParams({ sort: event.target.value })}
+            >
+              {SORT_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+
+        <div
+          className={loading ? "jobs-page__grid jobs-page__grid--loading" : "jobs-page__grid"}
+          aria-busy={loading}
+        >
+          {data.items.map((job, index) => (
+            <JobCard key={job.id} job={job} featured={index < 2} />
+          ))}
+        </div>
+
+        <Pagination
+          page={data.page}
+          pages={data.pages}
+          onChange={handlePageChange}
+          label="Jobs pages"
+        />
+      </>
+    );
+  }
 
   return (
     <main className="jobs-page">
@@ -102,21 +155,14 @@ function JobsPage() {
             />
           </div>
 
-          {jobs.length === 0 ? (
-            <p className="jobs-page__empty">No jobs found</p>
-          ) : (
-            <div className="jobs-page__grid">
-              {jobs.map((job, index) => (
-                <JobCard key={job.id} job={job} featured={index < 2} />
-              ))}
-            </div>
-          )}
+          {renderResults()}
         </div>
       </section>
 
       {isFiltersOpen && (
         <JobFilters
           values={{ category, type, salary_min: salaryMin }}
+          categories={categories ?? []}
           onApply={handleFiltersApply}
           onClose={() => setIsFiltersOpen(false)}
         />

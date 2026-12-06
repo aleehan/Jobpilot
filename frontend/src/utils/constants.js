@@ -1,10 +1,11 @@
 // Общие константы проекта. Владелец: Участник 2.
 
-export const ROLES = { CANDIDATE: "candidate", EMPLOYER: "employer" };
+export const ROLES = { CANDIDATE: "candidate", EMPLOYER: "employer", ADMIN: "admin" };
 
 export const CATEGORIES = [
   { value: "design", label: "Design" },
   { value: "development", label: "Development" },
+  { value: "education", label: "Education" },
   { value: "marketing", label: "Marketing" },
   { value: "finance", label: "Finance" },
   { value: "healthcare", label: "Healthcare" },
