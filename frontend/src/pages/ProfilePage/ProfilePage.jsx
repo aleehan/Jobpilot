@@ -4,6 +4,7 @@ import { useAuth } from "../../context/AuthContext.jsx";
 import Button from "../../components/Button/Button.jsx";
 import Input from "../../components/Input/Input.jsx";
 import { validateProfile } from "../../utils/validation.js";
+import ChangePasswordForm from "./ChangePasswordForm.jsx";
 import "./ProfilePage.css";
 
 /** Класс пункта меню: NavLink сам сообщает, активен ли он */
@@ -273,6 +274,8 @@ function ProfilePage() {
               )}
             </div>
           </form>
+
+          <ChangePasswordForm />
         </section>
       </div>
     </main>
