@@ -1,0 +1,8 @@
+# Резюме отдаёт только api/dashboard/resume.php после проверки прав.
+# Прямой доступ к файлам в этой папке закрыт.
+<IfModule mod_authz_core.c>
+    Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+    Deny from all
+</IfModule>
