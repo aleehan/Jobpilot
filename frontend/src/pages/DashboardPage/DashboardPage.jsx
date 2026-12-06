@@ -166,7 +166,7 @@ function DashboardPage() {
                   <span
                     className={`dashboard-page__status${job.is_active ? " dashboard-page__status--active" : ""}`}
                   >
-                    {job.is_active ? "Active" : "Inactive"}
+                    {job.is_blocked ? "Hidden by admin" : job.is_active ? "Active" : "Inactive"}
                   </span>
                 </td>
                 <td className="dashboard-page__td">

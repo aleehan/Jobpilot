@@ -21,6 +21,7 @@ import JobFormPage from "./pages/JobFormPage/JobFormPage.jsx";
 import DashboardApplicationsPage from "./pages/DashboardApplicationsPage/DashboardApplicationsPage.jsx";
 import AdminPage from "./pages/AdminPage/AdminPage.jsx";
 import AdminUsersPage from "./pages/AdminUsersPage/AdminUsersPage.jsx";
+import AdminJobsPage from "./pages/AdminJobsPage/AdminJobsPage.jsx";
 import AdminCategoriesPage from "./pages/AdminCategoriesPage/AdminCategoriesPage.jsx";
 
 import facebookIcon from "./assets/footer/facebook.svg";
@@ -255,6 +256,14 @@ function App() {
           element={
             <ProtectedRoute role="admin">
               <AdminUsersPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/jobs"
+          element={
+            <ProtectedRoute role="admin">
+              <AdminJobsPage />
             </ProtectedRoute>
           }
         />

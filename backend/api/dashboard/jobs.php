@@ -253,7 +253,8 @@ if ($method === 'PUT') {
         $pdo->prepare(
             'UPDATE jobs
              SET company_id = ?, category_id = ?, employment_type_id = ?, title = ?,
-                 salary_min = ?, salary_max = ?, location = ?, description = ?, is_active = ?
+                 salary_min = ?, salary_max = ?, location = ?, description = ?,
+                 is_active = IF(is_blocked = 1, 0, ?)   -- скрытую админом вакансию включить нельзя
              WHERE id = ? AND employer_id = ?'
         )->execute([
             $companyId, $job['category_id'], $job['type_id'], $job['title'],

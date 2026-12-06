@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { useFetch } from "../../hooks/useFetch.js";
 import { getAdminUsers, setUserActive } from "../../api/adminUsers.js";
@@ -7,6 +7,7 @@ import Button from "../../components/Button/Button.jsx";
 import Modal from "../../components/Modal/Modal.jsx";
 import Loader from "../../components/Loader/Loader.jsx";
 import Alert from "../../components/Alert/Alert.jsx";
+import AdminSidebar from "../../components/AdminSidebar/AdminSidebar.jsx";
 import "./AdminUsersPage.css";
 
 const ROLE_OPTIONS = [
@@ -191,7 +192,9 @@ function AdminUsersPage() {
 
   return (
     <main className="admin-users-page">
-      <div className="container">
+      <div className="container admin-layout">
+        <AdminSidebar />
+        <div className="admin-layout__content">
         <div className="admin-users-page__heading">
           <div>
             <h1 className="admin-users-page__title">Users</h1>
@@ -199,9 +202,6 @@ function AdminUsersPage() {
               {data ? `${data.total} users found` : "Manage accounts and access"}
             </p>
           </div>
-          <Link to="/admin" className="admin-users-page__back">
-            Back to admin panel
-          </Link>
         </div>
 
         <form className="admin-users-page__filters" role="search" onSubmit={handleSearchSubmit}>
@@ -259,6 +259,7 @@ function AdminUsersPage() {
         )}
 
         {renderTable()}
+        </div>
       </div>
 
       <Modal
