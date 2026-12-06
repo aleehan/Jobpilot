@@ -5,13 +5,15 @@
 //     sort: newest (по умолчанию) | salary_desc | salary_asc | match, неизвестное значение → newest
 //     match — сначала самые подходящие соискателю (по желаемой категории и навыкам профиля).
 //     Соискателю с заполненными предпочтениями в каждой вакансии приходят match_percent и matched_skills.
+//     В каждой вакансии: views_count и is_saved (в избранном у текущего соискателя; у гостя — false).
 //     per_page: по умолчанию 6, максимум 24
 //     Ответ: { items: [Job], total, page, per_page, pages }. Только is_active = 1.
 //     Страница за пределами списка — пустой items, не ошибка.
 //
 //   Одна вакансия: ?id=
 //     Ответ: Job + description, requirements, has_applied, applications_count, related (до 3 Job)
-//            (+ match_percent, matched_skills для соискателя с предпочтениями)
+//            (+ match_percent, matched_skills для соискателя с предпочтениями), views_count, is_saved
+//     Просмотр засчитывается один раз за сессию; работодатель, открывший свою вакансию, — не в счёт.
 //     404, если вакансии нет или она неактивна.
 require __DIR__ . '/../init.php';
 
@@ -23,6 +25,11 @@ const JOBS_MAX_PER_PAGE     = 24;
 $pdo = db();
 $user = current_user();                           // гость → null
 [$matchSql, $matchParams] = job_match_sql($user) ?? ['', []];
+
+// «В избранном» — для каждой вакансии; у гостя user_id = 0, поэтому всегда false
+$savedSql = ', EXISTS (SELECT 1 FROM saved_jobs s WHERE s.job_id = j.id AND s.user_id = ?) AS is_saved';
+$extraSql = $savedSql . $matchSql;
+$extraParams = [$user ? (int) $user['id'] : 0, ...$matchParams];
 
 // Общая часть Q1 и Q4: JOIN нужен, чтобы получить company, category и employment_type строками
 const JOB_FROM =
@@ -41,18 +48,26 @@ if (isset($_GET['id'])) {
     // Q4. Детали вакансии: JOIN, подзапрос COUNT, EXISTS
     $stmt = $pdo->prepare(
         'SELECT j.id, j.employer_id, j.category_id, j.title, j.salary_min, j.salary_max, j.location,
-                j.description, j.is_active, DATE(j.created_at) AS created_at,
+                j.description, j.is_active, j.views_count, DATE(j.created_at) AS created_at,
                 co.name AS company, c.slug AS category, et.slug AS employment_type,
                 (SELECT COUNT(*) FROM applications a WHERE a.job_id = j.id) AS applications_count,
                 EXISTS (SELECT 1 FROM applications a
                         WHERE a.job_id = j.id AND a.user_id = ?) AS has_applied'
-        . $matchSql . JOB_FROM .
+        . $extraSql . JOB_FROM .
         ' WHERE j.id = ? AND j.is_active = 1'
     );
-    $stmt->execute([$userId, ...$matchParams, $id]);
+    $stmt->execute([$userId, ...$extraParams, $id]);
     $row = $stmt->fetch();
     if (!$row) {
         json_error(['form' => 'Job not found'], 404);
+    }
+
+    // Счётчик просмотров: F5 и повторные заходы в той же сессии не накручивают его
+    $viewed = $_SESSION['viewed_jobs'] ?? [];
+    if (!in_array($id, $viewed, true) && $userId !== (int) $row['employer_id']) {
+        $pdo->prepare('UPDATE jobs SET views_count = views_count + 1 WHERE id = ?')->execute([$id]);
+        $row['views_count'] = (int) $row['views_count'] + 1;
+        $_SESSION['viewed_jobs'] = [...$viewed, $id];
     }
 
     $stmt = $pdo->prepare('SELECT text FROM job_requirements WHERE job_id = ? ORDER BY sort_order, id');
@@ -139,13 +154,13 @@ $total = (int) $stmt->fetchColumn();
 $offset = ($page - 1) * $perPage;
 $stmt = $pdo->prepare(
     'SELECT j.id, j.employer_id, j.title, j.salary_min, j.salary_max, j.location,
-            j.is_active, DATE(j.created_at) AS created_at,
+            j.is_active, j.views_count, DATE(j.created_at) AS created_at,
             co.name AS company, c.slug AS category, et.slug AS employment_type'
-    . $matchSql . JOB_FROM . $whereSql .
+    . $extraSql . JOB_FROM . $whereSql .
     ' ORDER BY ' . $orderSql .
     ' LIMIT ' . (int) $perPage . ' OFFSET ' . (int) $offset
 );
-$stmt->execute([...$matchParams, ...$params]);
+$stmt->execute([...$extraParams, ...$params]);
 
 json_response([
     'items'    => array_map(fn (array $r): array => with_match(format_job($r), $r), $stmt->fetchAll()),

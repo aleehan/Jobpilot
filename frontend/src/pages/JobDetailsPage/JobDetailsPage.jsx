@@ -11,6 +11,7 @@ import { useFetch } from "../../hooks/useFetch.js";
 import { EMPLOYMENT_TYPES } from "../../utils/constants.js";
 import ApplyModal from "../../components/ApplyModal/ApplyModal.jsx";
 import MatchBadge from "../../components/MatchBadge/MatchBadge.jsx";
+import SaveJobButton from "../../components/SaveJobButton/SaveJobButton.jsx";
 import NotFoundPage from "../NotFoundPage/NotFoundPage.jsx";
 import "./JobDetailsPage.css";
 
@@ -187,21 +188,7 @@ function JobDetailsPage() {
             </div>
 
             <div className="job-details__actions">
-              <button className="job-details__bookmark" type="button" aria-label="Save job">
-                <svg
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M6 3h12v18l-6-4-6 4z" />
-                </svg>
-              </button>
+              <SaveJobButton key={job.id} job={job} className="job-details__bookmark" />
               {renderApplyButton()}
             </div>
           </div>
@@ -261,6 +248,14 @@ function JobDetailsPage() {
                   <div>
                     <dt>Category</dt>
                     <dd>{categoryLabel}</dd>
+                  </div>
+                  <div>
+                    <dt>Views</dt>
+                    <dd>{job.views_count.toLocaleString("en-US")}</dd>
+                  </div>
+                  <div>
+                    <dt>Applicants</dt>
+                    <dd>{job.applications_count}</dd>
                   </div>
                 </dl>
 

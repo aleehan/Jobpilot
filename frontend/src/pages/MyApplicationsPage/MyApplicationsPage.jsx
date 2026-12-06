@@ -1,34 +1,18 @@
-import { useNavigate } from "react-router-dom";
 import { getMyApplications } from "../../api/applications.js";
 import Alert from "../../components/Alert/Alert.jsx";
 import Button from "../../components/Button/Button.jsx";
+import CandidateSidebar from "../../components/CandidateSidebar/CandidateSidebar.jsx";
 import Loader from "../../components/Loader/Loader.jsx";
 import StatusBadge from "../../components/StatusBadge/StatusBadge.jsx";
-import { useAuth } from "../../context/AuthContext.jsx";
 import { useFetch } from "../../hooks/useFetch.js";
 import { EMPLOYMENT_TYPES } from "../../utils/constants.js";
 import "./MyApplicationsPage.css";
 
 const ICONS = {
-  overview: "M12 3l9 5-9 5-9-5 9-5z M3 13l9 5 9-5",
-  applied: "M4 8h16v11H4z M9 8V5h6v3 M4 13h16",
-  favorite: "M6 3h12v18l-6-4-6 4z",
-  alert: "M6 17h12l-1.5-2V10a4.5 4.5 0 0 0-9 0v5L6 17z M10 20h4",
-  settings: "M4 7h16 M4 17h16 M9 5v4 M15 15v4",
-  logout: "M15 4h4v16h-4 M10 8l-4 4 4 4 M6 12h10",
   pin: "M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z M12 7.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z",
   dollar:
     "M12 3v18 M16 7.5c0-1.4-1.8-2.5-4-2.5s-4 1.1-4 2.5 1.8 2.5 4 2.5 4 1.1 4 2.5-1.8 2.5-4 2.5-4-1.1-4-2.5",
 };
-
-// Пункты меню, кроме «Applied Jobs», в проекте пока не реализованы: показываем как в макете
-const NAV_ITEMS = [
-  // { key: "overview", label: "Overview", icon: "overview" },
-  { key: "applied", label: "Applied Jobs", icon: "applied", isActive: true },
-  // { key: "favorite", label: "Favorite Jobs", icon: "favorite" },
-  // { key: "alert", label: "Job Alert", icon: "alert" },
-  // { key: "settings", label: "Settings", icon: "settings" },
-];
 
 function Icon({ name, size = 20 }) {
   return (
@@ -56,9 +40,6 @@ const formatDate = (value) =>
   });
 
 function MyApplicationsPage() {
-  const navigate = useNavigate();
-  const { logout } = useAuth();
-
   // Отклики приходят с сервера уже отсортированными: новые сверху (Q5)
   const { data, loading, errors, reload } = useFetch(() => getMyApplications(), []);
 
@@ -78,37 +59,10 @@ function MyApplicationsPage() {
       : null,
   }));
 
-  // Сначала уходим на главную: иначе ProtectedRoute перекинет на /login
-  const handleLogout = () => {
-    navigate("/");
-    logout();
-  };
-
   return (
     <main className="my-applications">
       <div className="my-applications__container">
-        <aside className="my-applications__sidebar">
-          <p className="my-applications__sidebar-title">Candidate Dashboard</p>
-          <ul className="my-applications__nav">
-            {NAV_ITEMS.map((item) => (
-              <li
-                key={item.key}
-                className={
-                  item.isActive
-                    ? "my-applications__nav-item my-applications__nav-item--active"
-                    : "my-applications__nav-item"
-                }
-              >
-                <Icon name={item.icon} />
-                {item.label}
-              </li>
-            ))}
-          </ul>
-          <button className="my-applications__logout" type="button" onClick={handleLogout}>
-            <Icon name="logout" />
-            Log-out
-          </button>
-        </aside>
+        <CandidateSidebar />
 
         <section className="my-applications__content">
           <h1 className="my-applications__title">

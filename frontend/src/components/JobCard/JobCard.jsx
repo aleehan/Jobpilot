@@ -1,16 +1,18 @@
 import { Link } from "react-router-dom";
 import { EMPLOYMENT_TYPES } from "../../utils/constants.js";
 import MatchBadge from "../MatchBadge/MatchBadge.jsx";
+import SaveJobButton from "../SaveJobButton/SaveJobButton.jsx";
 import "./JobCard.css";
 
 /**
  * @typedef {Object} JobCardProps
  * @property {Object | null} [job] вакансия (структура из раздела 7.2)
  * @property {boolean} [featured] выделить карточку жёлтым фоном
+ * @property {(isSaved: boolean) => void} [onSaveChange] вакансию добавили в избранное или убрали
  */
 
 /** @param {JobCardProps} props */
-function JobCard({ job = null, featured = false }) {
+function JobCard({ job = null, featured = false, onSaveChange }) {
   if (!job) {
     return null;
   }
@@ -62,21 +64,7 @@ function JobCard({ job = null, featured = false }) {
           </p>
         </div>
 
-        <button className="job-card__bookmark" type="button" aria-label="Save job">
-          <svg
-            width="20"
-            height="20"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M6 3h12v18l-6-4-6 4z" />
-          </svg>
-        </button>
+        <SaveJobButton job={job} className="job-card__bookmark" onChange={onSaveChange} />
       </div>
     </article>
   );

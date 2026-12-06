@@ -14,6 +14,7 @@ import JobsPage from "./pages/JobsPage/JobsPage.jsx";
 import JobDetailsPage from "./pages/JobDetailsPage/JobDetailsPage.jsx";
 import ApplySuccessPage from "./pages/ApplySuccessPage/ApplySuccessPage.jsx";
 import MyApplicationsPage from "./pages/MyApplicationsPage/MyApplicationsPage.jsx";
+import SavedJobsPage from "./pages/SavedJobsPage/SavedJobsPage.jsx";
 import DashboardPage from "./pages/DashboardPage/DashboardPage.jsx";
 import JobFormPage from "./pages/JobFormPage/JobFormPage.jsx";
 import DashboardApplicationsPage from "./pages/DashboardApplicationsPage/DashboardApplicationsPage.jsx";
@@ -41,6 +42,7 @@ const footerColumns = [
     links: [
       { label: "Browse Jobs", href: "/jobs" },
       { label: "My Applications", href: "/my-applications" },
+      { label: "Saved Jobs", href: "/saved-jobs" },
       { label: "Candidate Profile", href: "/profile" },
     ],
   },
@@ -81,6 +83,7 @@ function getNavLinks(user, pathname) {
 
   if (user?.role === "candidate") {
     links.push({ label: "My Applications", href: "/my-applications" });
+    links.push({ label: "Saved Jobs", href: "/saved-jobs" });
   }
   if (user?.role === "employer") {
     links.push({ label: "Dashboard", href: "/dashboard" });
@@ -190,6 +193,14 @@ function App() {
           element={
             <ProtectedRoute role="candidate">
               <MyApplicationsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/saved-jobs"
+          element={
+            <ProtectedRoute role="candidate">
+              <SavedJobsPage />
             </ProtectedRoute>
           }
         />

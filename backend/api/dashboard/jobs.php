@@ -30,7 +30,7 @@ function fetch_employer_jobs(PDO $pdo, int $employerId, ?int $jobId = null): arr
     $sql =
         "SELECT j.id, j.employer_id, j.title, co.name AS company, c.slug AS category,
                 et.slug AS employment_type, j.salary_min, j.salary_max, j.location,
-                j.description, j.is_active, j.created_at,
+                j.description, j.is_active, j.is_blocked, j.views_count, j.created_at,
                 COUNT(a.id)                              AS applications_count,
                 COALESCE(SUM(a.status = 'pending'), 0)   AS pending_count,
                 MAX(a.created_at)                        AS last_application_at
@@ -47,7 +47,8 @@ function fetch_employer_jobs(PDO $pdo, int $employerId, ?int $jobId = null): arr
     }
     // Все неагрегированные колонки перечислены явно: так запрос работает и в MariaDB с ONLY_FULL_GROUP_BY
     $sql .= ' GROUP BY j.id, j.employer_id, j.title, co.name, c.slug, et.slug, j.salary_min,
-                       j.salary_max, j.location, j.description, j.is_active, j.created_at
+                       j.salary_max, j.location, j.description, j.is_active, j.is_blocked,
+                       j.views_count, j.created_at
               ORDER BY j.created_at DESC, j.id DESC';
 
     $stmt = $pdo->prepare($sql);

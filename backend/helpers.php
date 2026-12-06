@@ -243,6 +243,10 @@ function format_job(array $row, array $requirements = []): array {
     if (array_key_exists('description', $row)) {
         $job['description'] = $row['description'];
     }
+    // Необязательные поля: попадают в ответ, только если их выбрали в запросе
+    if (array_key_exists('views_count', $row)) $job['views_count'] = (int) $row['views_count'];
+    if (array_key_exists('is_blocked', $row)) $job['is_blocked'] = (bool) $row['is_blocked'];
+    if (array_key_exists('is_saved', $row)) $job['is_saved'] = (bool) $row['is_saved'];
     $job['requirements'] = array_values(array_map('strval', $requirements));
     return $job;
 }

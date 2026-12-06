@@ -19,8 +19,9 @@ $limit = min(int_param('limit') ?? 3, 12);
 
 $stmt = db()->prepare(
     'SELECT j.id, j.employer_id, j.title, j.salary_min, j.salary_max, j.location,
-            j.is_active, DATE(j.created_at) AS created_at,
-            co.name AS company, c.slug AS category, et.slug AS employment_type'
+            j.is_active, j.views_count, DATE(j.created_at) AS created_at,
+            co.name AS company, c.slug AS category, et.slug AS employment_type,
+            EXISTS (SELECT 1 FROM saved_jobs s WHERE s.job_id = j.id AND s.user_id = ?) AS is_saved'
     . $matchSql .
     ' FROM jobs j
       JOIN companies co ON co.id = j.company_id
@@ -32,7 +33,7 @@ $stmt = db()->prepare(
       ORDER BY match_score DESC, j.created_at DESC, j.id DESC
       LIMIT ' . (int) $limit
 );
-$stmt->execute([...$matchParams, $user['id']]);
+$stmt->execute([$user['id'], ...$matchParams, $user['id']]);
 
 json_response([
     'has_preferences' => true,

@@ -42,6 +42,14 @@ function BriefcaseIcon() {
   );
 }
 
+function BookmarkIcon() {
+  return (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M6 3h12v18l-6-4-6 4z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 function DashboardIcon() {
   return (
     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -169,6 +177,14 @@ function ProfilePage() {
                   </NavLink>
                 )}
               </li>
+              {isCandidate && (
+                <li>
+                  <NavLink to="/saved-jobs" className={menuLinkClass}>
+                    <BookmarkIcon />
+                    Saved Jobs
+                  </NavLink>
+                </li>
+              )}
               <li>
                 <NavLink to="/profile" className={menuLinkClass}>
                   <SettingsIcon />

@@ -186,6 +186,11 @@ function DashboardPage() {
                   {job.last_application_at && (
                     <p className="dashboard-page__meta">last {job.last_application_at}</p>
                   )}
+                  <p className="dashboard-page__meta">
+                    {job.views_count} views
+                    {job.views_count > 0 &&
+                      ` · ${Math.round((job.applications_count / job.views_count) * 100)}% applied`}
+                  </p>
                 </td>
                 <td className="dashboard-page__td">
                   <div className="dashboard-page__actions">
