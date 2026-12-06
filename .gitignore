@@ -6,3 +6,7 @@ backend/config.php
 backend/uploads/*
 !backend/uploads/.htaccess
 !backend/uploads/seed_*
+
+# Деплой: собранная папка и данные базы хостинга
+deploy-build/
+backend/config.production.php

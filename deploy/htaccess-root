@@ -1,0 +1,23 @@
+# .htaccess в корне сайта (htdocs). Копируется скриптом deploy/build.ps1.
+
+Options -Indexes
+
+# Служебные PHP-файлы открывать напрямую нельзя: они только подключаются через require
+<FilesMatch "^(config|helpers|init)\.php$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+RewriteEngine On
+
+# /api/... — только настоящие файлы: несуществующий эндпоинт должен вернуть 404, а не React
+RewriteRule ^api/ - [L]
+
+# Остальные адреса (/jobs/5, /companies/3, /dashboard...) открывают React-приложение
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ index.html [L]
