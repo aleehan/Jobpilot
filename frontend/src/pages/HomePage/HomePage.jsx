@@ -47,22 +47,22 @@ const suggestions = [
 const howItWorksSteps = [
   {
     title: "Create account",
-    description: "Aliquam facilisis egestas sapien, nec tempor leo tristique at.",
+    description: "Sign up as a candidate in a minute: all you need is your name and email.",
     icon: "user-plus",
   },
   {
     title: "Upload CV/Resume",
-    description: "Curabitur sit amet maximus ligula. Nam a nulla ante. Nam sodales",
+    description: "Attach your resume in PDF or Word when you apply, no extra forms.",
     icon: "cloud-upload",
   },
   {
     title: "Find suitable job",
-    description: "Phasellus quis eleifend ex. Morbi nec fringilla nibh.",
+    description: "Add your skills to the profile and get jobs that match them first.",
     icon: "search-plus",
   },
   {
     title: "Apply job",
-    description: "Curabitur sit amet maximus ligula. Nam a nulla ante, Nam sodales purus.",
+    description: "Apply in one click and follow the status of every application.",
     icon: "badge-check",
   },
 ];
@@ -116,7 +116,7 @@ function HomePage() {
     <main>
       <Hero
         title="Find a job that suits your interest & skills."
-        description="Aliquam vitae turpis in diam convallis finibus in at risus. Nullam in scelerisque leo, eget sollicitudin velit bestibulum."
+        description="Jobs from verified employers across Kazakhstan. Search by title, company or city and apply with your resume in a minute."
         keywordPlaceholder="Job title, Keyword..."
         locationPlaceholder="Your Location"
         keywordValue={keyword}

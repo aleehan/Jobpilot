@@ -96,37 +96,6 @@
     height: 20px;
 }
 
-/*Selects (language / country)*/
-.header__select {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 0;
-    border: none;
-    background: none;
-    font: inherit;
-    font-size: 14px;
-    color: var(--header-text-muted);
-    cursor: pointer;
-    white-space: nowrap;
-}
-
-.header__select--country {
-    color: var(--header-text);
-}
-
-.header__flag {
-    width: 24px;
-    height: 16px;
-    object-fit: cover;
-    border-radius: 2px;
-}
-
-.header__chevron {
-    width: 16px;
-    height: 16px;
-}
-
 /*Main bar (mobile first)*/
 .header__main-inner {
     display: grid;
@@ -177,14 +146,6 @@
 
 .header__search:focus-within {
     border-color: var(--header-primary);
-}
-
-.header__search-divider {
-    width: 1px;
-    height: 24px;
-    margin: 0 12px;
-    background-color: var(--header-border);
-    flex-shrink: 0;
 }
 
 .header__search-field {

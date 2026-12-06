@@ -136,9 +136,7 @@ function App() {
           logoText="Jobpilot"
           logoHref="/"
           navLinks={getNavLinks(user, location.pathname)}
-          phone="+1-202-555-0178"
-          language={{ label: "English", flagSrc: "/flags/us.svg" }}
-          country={{ label: "Kazakhstan", flagSrc: "/flags/kz.svg" }}
+          phone="+7 (727) 355-00-00"
           searchPlaceholder="Job title, keyword, company"
           searchValue={searchQuery}
           signInLabel="Sign In"
@@ -264,10 +262,10 @@ function App() {
           logoText="Jobpilot"
           logoHref="/"
           phoneLabel="Call now:"
-          phone="(319) 555-0115"
-          address="6391 Elgin St. Celina, Delaware 10299, New York, United States of America"
+          phone="+7 (727) 355-00-00"
+          address="59 Tole bi St, Almaty, Kazakhstan"
           columns={footerColumns}
-          copyright="© 2021 Jobpilot - Job Portal. All rights Reserved"
+          copyright={`© ${new Date().getFullYear()} Jobpilot - Job Portal. All rights reserved`}
           socials={socials}
         />
       )}
