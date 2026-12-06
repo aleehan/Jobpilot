@@ -1,8 +1,10 @@
-import { getMyApplications } from "../../api/applications.js";
+import { useState } from "react";
+import { getMyApplications, withdrawApplication } from "../../api/applications.js";
 import Alert from "../../components/Alert/Alert.jsx";
 import Button from "../../components/Button/Button.jsx";
 import CandidateSidebar from "../../components/CandidateSidebar/CandidateSidebar.jsx";
 import Loader from "../../components/Loader/Loader.jsx";
+import Modal from "../../components/Modal/Modal.jsx";
 import StatusBadge from "../../components/StatusBadge/StatusBadge.jsx";
 import { useFetch } from "../../hooks/useFetch.js";
 import { EMPLOYMENT_TYPES } from "../../utils/constants.js";
@@ -43,6 +45,26 @@ function MyApplicationsPage() {
   // Отклики приходят с сервера уже отсортированными: новые сверху (Q5)
   const { data, loading, errors, reload } = useFetch(() => getMyApplications(), []);
 
+  // Отзыв отклика: какой отклик подтверждаем, идёт ли запрос, результат
+  const [withdrawing, setWithdrawing] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState({ type: "", message: "" });
+
+  async function confirmWithdraw() {
+    setBusy(true);
+    const result = await withdrawApplication(withdrawing.id);
+    setBusy(false);
+    const title = withdrawing.job_title;
+    setWithdrawing(null);
+    if (!result.ok) {
+      setNotice({ type: "error", message: result.errors.form || "Could not withdraw the application" });
+      reload(); // статус мог измениться: работодатель уже рассмотрел отклик
+      return;
+    }
+    setNotice({ type: "success", message: `Your application for "${title}" was withdrawn.` });
+    reload();
+  }
+
   // Данные вакансии лежат прямо в отклике. Неактивную вакансию открыть нельзя (404), поэтому job = null
   const rows = (data ?? []).map((application) => ({
     application,
@@ -68,6 +90,12 @@ function MyApplicationsPage() {
           <h1 className="my-applications__title">
             Applied Jobs <span className="my-applications__count">({rows.length})</span>
           </h1>
+
+          {notice.message && (
+            <div className="my-applications__notice">
+              <Alert type={notice.type} message={notice.message} />
+            </div>
+          )}
 
           {loading && !data ? (
             <Loader label="Loading applications..." />
@@ -140,13 +168,31 @@ function MyApplicationsPage() {
                         <StatusBadge status={application.status} />
                       </div>
 
-                      <div className="my-applications__cell">
+                      <div className="my-applications__cell my-applications__actions">
                         {job && (
                           <Button to={"/jobs/" + job.id} variant="outline">
                             View Details
                           </Button>
                         )}
+                        {application.status === "pending" && (
+                          <button
+                            type="button"
+                            className="my-applications__withdraw"
+                            onClick={() => setWithdrawing(application)}
+                          >
+                            Withdraw
+                          </button>
+                        )}
                       </div>
+
+                      {application.employer_comment && (
+                        <div className="my-applications__message">
+                          <p className="my-applications__message-title">Message from the employer</p>
+                          <p className="my-applications__message-text">
+                            {application.employer_comment}
+                          </p>
+                        </div>
+                      )}
                     </li>
                   );
                 })}
@@ -155,6 +201,25 @@ function MyApplicationsPage() {
           )}
         </section>
       </div>
+
+      <Modal
+        isOpen={withdrawing !== null}
+        title="Withdraw application?"
+        onClose={() => !busy && setWithdrawing(null)}
+      >
+        <p className="my-applications__modal-text">
+          Your application for &quot;{withdrawing?.job_title}&quot; and the attached resume will be
+          deleted. You can apply again later.
+        </p>
+        <div className="my-applications__modal-actions">
+          <Button variant="outline" disabled={busy} onClick={() => setWithdrawing(null)}>
+            Cancel
+          </Button>
+          <Button variant="danger" disabled={busy} onClick={confirmWithdraw}>
+            {busy ? "Withdrawing..." : "Withdraw"}
+          </Button>
+        </div>
+      </Modal>
     </main>
   );
 }

@@ -21,8 +21,13 @@ export const deleteJob = (id) =>
 export const getEmployerApplications = (filters) =>
   request("/dashboard/applications.php", { params: filters });
 
-export const updateApplicationStatus = (id, status) =>
-  request("/dashboard/applications.php", { method: "PUT", params: { id }, body: { status } });
+/** comment — необязательное сообщение соискателю; не передан — сообщение не меняется */
+export const updateApplicationStatus = (id, status, comment) =>
+  request("/dashboard/applications.php", {
+    method: "PUT",
+    params: { id },
+    body: comment === undefined ? { status } : { status, comment },
+  });
 
 /** { total_jobs, active_jobs, total_applications, pending_applications, avg_salary, applications_by_day } */
 export const getStats = () => request("/dashboard/stats.php");

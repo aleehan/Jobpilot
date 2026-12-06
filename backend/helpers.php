@@ -112,6 +112,12 @@ function is_valid_email(string $email): bool {
 // ---------------------------------------------------------------------
 
 /** "2026-10-01 12:30:00" → "2026-10-01" */
+/** Уведомление пользователю (колокольчик в шапке). Вызывать внутри той же транзакции, что и само действие. */
+function notify(int $userId, string $message, ?int $applicationId = null): void {
+    db()->prepare('INSERT INTO notifications (user_id, application_id, message) VALUES (?, ?, ?)')
+        ->execute([$userId, $applicationId, mb_substr($message, 0, 255)]);
+}
+
 /** Cookie сессии на 30 дней, чтобы вход пережил закрытие браузера («Remember Me») */
 function remember_session(): void {
     setcookie(session_name(), session_id(), [
@@ -268,7 +274,7 @@ function format_application(array $row): array {
         'status'       => $row['status'],
         'created_at'   => format_date($row['created_at']),
     ];
-    foreach (['job_title', 'company', 'location'] as $key) {
+    foreach (['job_title', 'company', 'location', 'employer_comment'] as $key) {
         if (array_key_exists($key, $row)) {
             $application[$key] = $row[$key];
         }

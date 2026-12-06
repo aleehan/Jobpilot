@@ -94,6 +94,7 @@ function Header({
   userName = "",
   profileHref = "/profile",
   logoutLabel = "Log Out",
+  notifications = null,
   onSearchChange,
   onSearchSubmit,
   onSignInClick,
@@ -128,6 +129,7 @@ function Header({
     <div className={`header__actions header__actions--${modifier}`}>
       {userName ? (
         <>
+          {modifier === "desktop" && notifications}
           <Link to={profileHref} className="header__button header__button--outline header__user">
             <UserIcon />
             <span className="header__user-name">{userName}</span>

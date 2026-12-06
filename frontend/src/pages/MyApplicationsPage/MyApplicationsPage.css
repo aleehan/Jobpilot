@@ -206,3 +206,65 @@
     gap: 48px;
   }
 }
+
+/* Отзыв отклика и сообщение работодателя */
+.my-applications__notice {
+  margin-bottom: 16px;
+}
+
+.my-applications__actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.my-applications__withdraw {
+  padding: 6px 12px;
+  border: none;
+  background: none;
+  color: var(--danger-500);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.my-applications__withdraw:hover {
+  text-decoration: underline;
+}
+
+.my-applications__message {
+  grid-column: 1 / -1;
+  padding: 12px 16px;
+  border-left: 3px solid var(--primary-500);
+  border-radius: 4px;
+  background-color: var(--primary-50);
+}
+
+.my-applications__message-title {
+  margin: 0 0 4px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--primary-600);
+}
+
+.my-applications__message-text {
+  margin: 0;
+  color: var(--gray-700);
+  line-height: 1.5;
+  white-space: pre-line;
+}
+
+.my-applications__modal-text {
+  margin: 0 0 24px;
+  color: var(--gray-600);
+  line-height: 1.6;
+}
+
+.my-applications__modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}

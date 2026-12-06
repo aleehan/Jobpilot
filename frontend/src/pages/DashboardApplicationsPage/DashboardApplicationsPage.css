@@ -203,3 +203,34 @@
     border-left: var(--dashboard-applications-page-size-1) solid var(--gray-100);
   }
 }
+
+/* Сообщение соискателю */
+.dashboard-applications-page__message {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+.dashboard-applications-page__message-field {
+  min-height: 80px;
+}
+
+.dashboard-applications-page__message-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.dashboard-applications-page__message-count {
+  margin-right: auto;
+  font-size: 12px;
+  color: var(--gray-400);
+}
+
+.dashboard-applications-page__message-sent {
+  font-size: 14px;
+  color: var(--success-600);
+}

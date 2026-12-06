@@ -13,6 +13,7 @@ import Loader from "../../components/Loader/Loader.jsx";
 import Alert from "../../components/Alert/Alert.jsx";
 import StatusBadge from "../../components/StatusBadge/StatusBadge.jsx";
 import { APPLICATION_STATUSES } from "../../utils/constants.js";
+import ApplicationMessage from "./ApplicationMessage.jsx";
 import "./DashboardApplicationsPage.css";
 
 function statusLabel(value) {
@@ -165,6 +166,11 @@ function DashboardApplicationsPage() {
                   </span>
                 )}
               </div>
+
+              <ApplicationMessage
+                application={application}
+                onSaved={(data) => setUpdated((current) => ({ ...current, [data.id]: data }))}
+              />
 
               {application.history.length > 0 && (
                 <details className="dashboard-applications-page__history">

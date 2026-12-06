@@ -4,6 +4,7 @@ import { useAuth } from "./context/AuthContext.jsx";
 import Header from "./components/Header/Header.jsx";
 import Footer from "./components/Footer/Footer.jsx";
 import ProtectedRoute from "./components/ProtectedRoute/ProtectedRoute.jsx";
+import NotificationBell from "./components/NotificationBell/NotificationBell.jsx";
 
 import HomePage from "./pages/HomePage/HomePage.jsx";
 import LoginPage from "./pages/LoginPage/LoginPage.jsx";
@@ -150,6 +151,7 @@ function App() {
           userName={user ? user.first_name + " " + user.last_name : ""}
           profileHref="/profile"
           logoutLabel="Log Out"
+          notifications={user ? <NotificationBell key={user.id} /> : null}
           onSearchChange={(event) => setSearchQuery(event.target.value)}
           onSearchSubmit={handleSearchSubmit}
           onSignInClick={() => navigate("/login")}
