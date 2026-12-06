@@ -10,21 +10,10 @@ import { useAuth } from "../../context/AuthContext.jsx";
 import { useFetch } from "../../hooks/useFetch.js";
 import { EMPLOYMENT_TYPES } from "../../utils/constants.js";
 import ApplyModal from "../../components/ApplyModal/ApplyModal.jsx";
+import MatchBadge from "../../components/MatchBadge/MatchBadge.jsx";
+import SaveJobButton from "../../components/SaveJobButton/SaveJobButton.jsx";
 import NotFoundPage from "../NotFoundPage/NotFoundPage.jsx";
 import "./JobDetailsPage.css";
-
-// Макет показывает эти пункты у каждой вакансии, в данных их нет, поэтому список статичный
-const BENEFITS = [
-  "401k Salary",
-  "Async",
-  "Learning budget",
-  "Vision insurance",
-  "4-day workweek",
-  "Profit Sharing",
-  "Free gym membership",
-  "Equity Compensation",
-  "No politics at work",
-];
 
 const formatDate = (value) =>
   new Date(value).toLocaleDateString("en-GB", {
@@ -114,6 +103,42 @@ function JobDetailsPage() {
     );
   };
 
+  // Насколько вакансия подходит соискателю: процент и совпавшие навыки из профиля
+  const renderMatch = () => {
+    if (job.match_percent === undefined) {
+      return (
+        <div className="job-details__card job-details__match">
+          <h3 className="job-details__card-title">How well do you match?</h3>
+          <p className="job-details__match-text">
+            Add your skills and desired category in <Link to="/profile">Settings</Link> to see
+            how well this job matches you.
+          </p>
+        </div>
+      );
+    }
+    return (
+      <div className="job-details__card job-details__match">
+        <h3 className="job-details__card-title">
+          Your match <MatchBadge percent={job.match_percent} size="md" showZero />
+        </h3>
+        {job.matched_skills.length > 0 ? (
+          <>
+            <p className="job-details__match-text">Your skills that this job needs:</p>
+            <ul className="job-details__match-skills">
+              {job.matched_skills.map((skill) => (
+                <li key={skill}>{skill}</li>
+              ))}
+            </ul>
+          </>
+        ) : (
+          <p className="job-details__match-text">
+            None of the skills in your profile are mentioned in this job.
+          </p>
+        )}
+      </div>
+    );
+  };
+
   return (
     <main className="job-details">
       <section className="job-details__top">
@@ -141,7 +166,10 @@ function JobDetailsPage() {
               <div>
                 <h2 className="job-details__title">{job.title}</h2>
                 <p className="job-details__at">
-                  at {job.company}
+                  at{" "}
+                  <Link className="job-details__company-link" to={"/companies/" + job.company_id}>
+                    {job.company}
+                  </Link>
                   <span className="job-details__badge job-details__badge--type">
                     {typeLabel.replace(" ", "-")}
                   </span>
@@ -150,21 +178,7 @@ function JobDetailsPage() {
             </div>
 
             <div className="job-details__actions">
-              <button className="job-details__bookmark" type="button" aria-label="Save job">
-                <svg
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M6 3h12v18l-6-4-6 4z" />
-                </svg>
-              </button>
+              <SaveJobButton key={job.id} job={job} className="job-details__bookmark" />
               {renderApplyButton()}
             </div>
           </div>
@@ -183,6 +197,8 @@ function JobDetailsPage() {
             </div>
 
             <aside className="job-details__aside">
+              {user?.role === "candidate" && renderMatch()}
+
               <div className="job-details__card job-details__card--split">
                 <div className="job-details__stat">
                   <p className="job-details__stat-label">Salary (USD)</p>
@@ -195,17 +211,6 @@ function JobDetailsPage() {
                   <p className="job-details__stat-label">Job Location</p>
                   <p className="job-details__stat-value">{job.location}</p>
                 </div>
-              </div>
-
-              <div className="job-details__card">
-                <h3 className="job-details__card-title">Job Benefits</h3>
-                <ul className="job-details__benefits">
-                  {BENEFITS.map((item) => (
-                    <li key={item} className="job-details__benefit">
-                      {item}
-                    </li>
-                  ))}
-                </ul>
               </div>
 
               <div className="job-details__card">
@@ -222,6 +227,14 @@ function JobDetailsPage() {
                   <div>
                     <dt>Category</dt>
                     <dd>{categoryLabel}</dd>
+                  </div>
+                  <div>
+                    <dt>Views</dt>
+                    <dd>{job.views_count.toLocaleString("en-US")}</dd>
+                  </div>
+                  <div>
+                    <dt>Applicants</dt>
+                    <dd>{job.applications_count}</dd>
                   </div>
                 </dl>
 

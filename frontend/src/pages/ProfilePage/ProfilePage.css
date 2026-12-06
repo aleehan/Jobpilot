@@ -182,3 +182,15 @@
         padding: 32px 0 64px 48px;
     }
 }
+/* Вторая форма (смена пароля) отделена от данных профиля */
+.profile-page__form + .profile-page__form {
+    margin-top: 48px;
+    padding-top: 32px;
+    border-top: 1px solid var(--gray-100);
+}
+
+.profile-page__section-hint {
+    margin: -8px 0 16px;
+    font-size: 14px;
+    color: var(--gray-500);
+}

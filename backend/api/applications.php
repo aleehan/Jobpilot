@@ -2,7 +2,11 @@
 // /api/applications.php — отклики соискателя (только candidate)
 //
 //   GET  → [Application] текущего пользователя, новые сверху (Q5)
-//          к полям из раздела 6.3 добавлены: employment_type, salary_min, salary_max, job_is_active
+//          к полям из раздела 6.3 добавлены: employment_type, salary_min, salary_max, job_is_active,
+//          employer_comment (сообщение работодателя, может быть пустым)
+//
+//   DELETE ?id=  → null. Отозвать можно только свой отклик в статусе pending (иначе 409).
+//          История и уведомления по отклику удаляются каскадом, файл резюме — вместе с ним.
 //
 //   POST (multipart/form-data): job_id, full_name, email, phone, cover_letter, resume (файл)
 //          → 201 Application
@@ -12,7 +16,7 @@
 // require_role('candidate'): заблокированный пользователь получает 401, фронтенд разлогинивает его сам.
 require __DIR__ . '/../init.php';
 
-$method = require_method('GET', 'POST');
+$method = require_method('GET', 'POST', 'DELETE');
 $user = require_role('candidate');
 $pdo = db();
 
@@ -37,11 +41,11 @@ const RESUME_TYPES = [
 function fetch_applications(PDO $pdo, int $userId, ?int $applicationId = null): array {
     $sql =
         'SELECT a.id, a.job_id, a.user_id, a.full_name, a.email, a.phone, a.cover_letter,
-                a.status, a.created_at,
+                a.status, a.employer_comment, a.created_at,
                 r.original_name AS resume_name,
                 j.title AS job_title, j.location, j.salary_min, j.salary_max,
                 j.is_active AS job_is_active,
-                co.name AS company, et.slug AS employment_type
+                co.id AS company_id, co.name AS company, et.slug AS employment_type
          FROM applications a
          JOIN jobs j ON j.id = a.job_id
          JOIN companies co ON co.id = j.company_id
@@ -66,6 +70,54 @@ function fetch_applications(PDO $pdo, int $userId, ?int $applicationId = null): 
 
 if ($method === 'GET') {
     json_response(fetch_applications($pdo, (int) $user['id']));
+}
+
+// ---------------------------------------------------------------------
+// DELETE: соискатель отзывает отклик, пока работодатель его не рассмотрел
+// ---------------------------------------------------------------------
+if ($method === 'DELETE') {
+    $id = require_id();
+
+    $pdo->beginTransaction();
+    try {
+        $stmt = $pdo->prepare(
+            'SELECT a.status, a.resume_id, r.stored_name
+             FROM applications a JOIN resumes r ON r.id = a.resume_id
+             WHERE a.id = ? AND a.user_id = ?
+             FOR UPDATE'
+        );
+        $stmt->execute([$id, $user['id']]);
+        $row = $stmt->fetch();
+        if (!$row) {
+            $pdo->rollBack();
+            json_error(['form' => 'Application not found'], 404);
+        }
+        if ($row['status'] !== 'pending') {
+            $pdo->rollBack();
+            json_error(['form' => 'Only pending applications can be withdrawn'], 409);
+        }
+
+        $pdo->prepare('DELETE FROM applications WHERE id = ?')->execute([$id]);
+
+        // Резюме загружалось вместе с этим откликом: если больше нигде не используется — удаляем
+        $stmt = $pdo->prepare('SELECT COUNT(*) FROM applications WHERE resume_id = ?');
+        $stmt->execute([$row['resume_id']]);
+        $deleteFile = (int) $stmt->fetchColumn() === 0;
+        if ($deleteFile) {
+            $pdo->prepare('DELETE FROM resumes WHERE id = ?')->execute([$row['resume_id']]);
+        }
+
+        $pdo->commit();
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        throw $e;
+    }
+
+    // Файлы тестовых данных (seed_*) лежат в Git — их не трогаем
+    if ($deleteFile && !str_starts_with($row['stored_name'], 'seed_')) {
+        @unlink(UPLOAD_DIR . '/' . $row['stored_name']);
+    }
+    json_response(null);
 }
 
 // ---------------------------------------------------------------------
@@ -174,6 +226,12 @@ try {
         "INSERT INTO application_status_history (application_id, old_status, new_status, changed_by)
          VALUES (?, NULL, 'pending', ?)"
     )->execute([$applicationId, $user['id']]);
+
+    // Уведомление работодателю о новом отклике
+    $stmt = $pdo->prepare('SELECT employer_id, title FROM jobs WHERE id = ?');
+    $stmt->execute([$jobId]);
+    $job = $stmt->fetch();
+    notify((int) $job['employer_id'], sprintf('New application from %s for "%s".', $fullName, $job['title']), $applicationId);
 
     $pdo->commit();
 } catch (Throwable $e) {

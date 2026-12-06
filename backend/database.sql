@@ -25,6 +25,7 @@ CREATE TABLE users (
   location      VARCHAR(100) NOT NULL DEFAULT '',
   about         VARCHAR(1000) NOT NULL DEFAULT '',
   company_name  VARCHAR(120) NOT NULL DEFAULT '',
+  desired_category_id INT UNSIGNED NULL DEFAULT NULL,  -- для рекомендаций (FK ниже, после categories)
   is_active     TINYINT(1)   NOT NULL DEFAULT 1,
   created_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   UNIQUE KEY uq_users_email (email)
@@ -35,6 +36,10 @@ CREATE TABLE companies (
   id          INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   employer_id INT UNSIGNED NOT NULL,
   name        VARCHAR(120) NOT NULL,
+  description VARCHAR(2000) NOT NULL DEFAULT '',  -- страница компании; редактирует владелец
+  location    VARCHAR(100)  NOT NULL DEFAULT '',
+  website     VARCHAR(255)  NOT NULL DEFAULT '',
+  email       VARCHAR(255)  NOT NULL DEFAULT '',
   created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   UNIQUE KEY uq_company_per_employer (employer_id, name),
   CONSTRAINT fk_companies_employer FOREIGN KEY (employer_id) REFERENCES users(id) ON DELETE CASCADE
@@ -47,6 +52,10 @@ CREATE TABLE categories (
   name VARCHAR(80) NOT NULL,
   UNIQUE KEY uq_categories_slug (slug)
 ) ENGINE=InnoDB;
+
+ALTER TABLE users
+  ADD CONSTRAINT fk_users_desired_category FOREIGN KEY (desired_category_id)
+      REFERENCES categories(id) ON DELETE SET NULL;
 
 -- 4. Типы занятости (справочник, значения совпадают с EMPLOYMENT_TYPES во фронте)
 CREATE TABLE employment_types (
@@ -69,6 +78,8 @@ CREATE TABLE jobs (
   location           VARCHAR(100) NOT NULL,
   description        TEXT NOT NULL,
   is_active          TINYINT(1) NOT NULL DEFAULT 1,
+  is_blocked         TINYINT(1) NOT NULL DEFAULT 0,      -- скрыта администратором (тогда и is_active = 0)
+  views_count        INT UNSIGNED NOT NULL DEFAULT 0,
   created_at         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at         DATETIME NULL DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP,
   CONSTRAINT chk_jobs_salary CHECK (salary_min > 0 AND salary_min <= salary_max),
@@ -113,6 +124,7 @@ CREATE TABLE applications (
   phone        VARCHAR(30)  NOT NULL,
   cover_letter TEXT NOT NULL,
   status       ENUM('pending','reviewed','accepted','rejected') NOT NULL DEFAULT 'pending',
+  employer_comment VARCHAR(500) NOT NULL DEFAULT '',   -- сообщение работодателя соискателю
   created_at   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at   DATETIME NULL DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP,
   UNIQUE KEY uq_one_application_per_job (job_id, user_id),
@@ -133,6 +145,37 @@ CREATE TABLE application_status_history (
   changed_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_history_application FOREIGN KEY (application_id) REFERENCES applications(id) ON DELETE CASCADE,
   CONSTRAINT fk_history_user        FOREIGN KEY (changed_by)     REFERENCES users(id)        ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- 10. Навыки соискателя (для рекомендаций): одна строка — один навык
+CREATE TABLE user_skills (
+  user_id INT UNSIGNED NOT NULL,
+  skill   VARCHAR(40)  NOT NULL,
+  PRIMARY KEY (user_id, skill),
+  CONSTRAINT fk_skills_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- 11. Сохранённые вакансии (избранное соискателя)
+CREATE TABLE saved_jobs (
+  user_id    INT UNSIGNED NOT NULL,
+  job_id     INT UNSIGNED NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (user_id, job_id),
+  CONSTRAINT fk_saved_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  CONSTRAINT fk_saved_job  FOREIGN KEY (job_id)  REFERENCES jobs(id)  ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- 12. Уведомления (создаются при смене статуса отклика)
+CREATE TABLE notifications (
+  id             INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id        INT UNSIGNED NOT NULL,
+  application_id INT UNSIGNED NULL,
+  message        VARCHAR(255) NOT NULL,
+  is_read        TINYINT(1) NOT NULL DEFAULT 0,
+  created_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_notifications_user        FOREIGN KEY (user_id)        REFERENCES users(id)        ON DELETE CASCADE,
+  CONSTRAINT fk_notifications_application FOREIGN KEY (application_id) REFERENCES applications(id) ON DELETE CASCADE,
+  KEY idx_notifications_user (user_id, is_read, created_at)
 ) ENGINE=InnoDB;
 
 -- =====================================================================
@@ -169,17 +212,17 @@ INSERT INTO employment_types (id, slug, name) VALUES
 (4, 'remote',     'Remote'),
 (5, 'contract',   'Contract');
 
-INSERT INTO companies (id, employer_id, name, created_at) VALUES
-(1,  2, 'Google',            NOW() - INTERVAL 118 DAY),
-(2,  2, 'Jobpilot',          NOW() - INTERVAL 118 DAY),
-(3,  2, 'Bright Studio',     NOW() - INTERVAL 110 DAY),
-(4,  2, 'Atlas Finance',     NOW() - INTERVAL 100 DAY),
-(5,  2, 'Care Plus',         NOW() - INTERVAL 90 DAY),
-(6,  2, 'Northstar Digital', NOW() - INTERVAL 80 DAY),
-(7,  2, 'Pixel Lab',         NOW() - INTERVAL 70 DAY),
-(8,  2, 'CloudBridge',       NOW() - INTERVAL 60 DAY),
-(9,  4, 'Steppe Soft',       NOW() - INTERVAL 75 DAY),
-(10, 4, 'Nomad Logistics',   NOW() - INTERVAL 60 DAY);
+INSERT INTO companies (id, employer_id, name, description, location, website, email, created_at) VALUES
+(1,  2, 'Google', 'Global technology company building search, cloud and AI products. Our Almaty team works on developer tools and localisation for Central Asia.', 'Almaty, Kazakhstan', 'https://about.google', 'careers@google.example', NOW() - INTERVAL 118 DAY),
+(2,  2, 'Jobpilot', 'The job portal you are using right now. We connect candidates and employers across Kazakhstan.', 'Almaty, Kazakhstan', 'https://jobpilot.example', 'team@jobpilot.com', NOW() - INTERVAL 118 DAY),
+(3,  2, 'Bright Studio', 'Small design studio: brand identity, product design and illustrations for startups.', 'Astana, Kazakhstan', 'https://brightstudio.example', 'hello@brightstudio.example', NOW() - INTERVAL 110 DAY),
+(4,  2, 'Atlas Finance', 'Financial advisory and accounting services for small and medium businesses.', 'Almaty, Kazakhstan', '', 'hr@atlasfinance.example', NOW() - INTERVAL 100 DAY),
+(5,  2, 'Care Plus', 'Network of private clinics with a focus on family medicine.', 'Shymkent, Kazakhstan', 'https://careplus.example', '', NOW() - INTERVAL 90 DAY),
+(6,  2, 'Northstar Digital', 'Performance marketing agency: SEO, ads and analytics.', 'Remote', 'https://northstar.example', 'jobs@northstar.example', NOW() - INTERVAL 80 DAY),
+(7,  2, 'Pixel Lab', '', '', '', '', NOW() - INTERVAL 70 DAY),
+(8,  2, 'CloudBridge', 'Cloud infrastructure and DevOps consulting.', 'Almaty, Kazakhstan', 'https://cloudbridge.example', 'careers@cloudbridge.example', NOW() - INTERVAL 60 DAY),
+(9,  4, 'Steppe Soft', 'Kazakh software company making ERP systems for retail and logistics.', 'Astana, Kazakhstan', 'https://steppesoft.example', 'hr@steppesoft.kz', NOW() - INTERVAL 75 DAY),
+(10, 4, 'Nomad Logistics', 'Freight and warehouse operator with offices in five cities.', 'Karaganda, Kazakhstan', '', 'jobs@nomadlogistics.example', NOW() - INTERVAL 60 DAY);
 
 -- category_id: 1 design, 2 development, 3 marketing, 4 finance, 5 healthcare, 6 management
 -- employment_type_id: 1 full_time, 2 part_time, 3 internship, 4 remote, 5 contract
@@ -271,3 +314,34 @@ INSERT INTO application_status_history (application_id, old_status, new_status, 
 (7, 'reviewed', 'accepted', 2, NOW() - INTERVAL 4 DAY),
 (8, NULL,       'pending',  6, NOW() - INTERVAL 6 DAY),
 (9, NULL,       'pending',  6, NOW() - INTERVAL 2 DAY);
+
+-- Предпочтения соискателей для рекомендаций
+UPDATE users SET desired_category_id = 2 WHERE id IN (1, 5);   -- Ivan, Dana: development
+UPDATE users SET desired_category_id = 1 WHERE id = 6;         -- Arman: design
+
+INSERT INTO user_skills (user_id, skill) VALUES
+(1, 'React'), (1, 'JavaScript'), (1, 'HTML'), (1, 'CSS'), (1, 'Git'),
+(5, 'Java'), (5, 'SQL'), (5, 'Spring Boot'), (5, 'PHP'),
+(6, 'Figma'), (6, 'UX'), (6, 'Typography');
+
+-- Просмотры вакансий
+UPDATE jobs SET views_count = ELT(id, 214, 187, 96, 58, 73, 41, 35, 22, 64, 49, 27, 110);
+
+-- Сообщения работодателя к уже рассмотренным откликам
+UPDATE applications SET employer_comment = 'Thank you! We will call you on Monday to discuss the offer.' WHERE id = 3;
+UPDATE applications SET employer_comment = 'Your portfolio is great. HR will send the contract this week.' WHERE id = 7;
+UPDATE applications SET employer_comment = 'Thank you for applying. We chose a candidate with more React experience.' WHERE id = 4;
+
+INSERT INTO saved_jobs (user_id, job_id, created_at) VALUES
+(1, 2, NOW() - INTERVAL 3 DAY),
+(1, 8, NOW() - INTERVAL 1 DAY),
+(5, 9, NOW() - INTERVAL 4 DAY);
+
+INSERT INTO notifications (user_id, application_id, message, is_read, created_at) VALUES
+(1, 2, 'Your application for "Marketing Assistant" was reviewed.',     1, NOW() - INTERVAL 9 DAY),
+(1, 3, 'Your application for "Healthcare Coordinator" was reviewed.',  1, NOW() - INTERVAL 7 DAY),
+(1, 3, 'Your application for "Healthcare Coordinator" was accepted.',  0, NOW() - INTERVAL 5 DAY),
+(5, 4, 'Your application for "Frontend Developer" was rejected.',      1, NOW() - INTERVAL 13 DAY),
+(5, 6, 'Your application for "Java Backend Engineer" was reviewed.',   0, NOW() - INTERVAL 2 DAY),
+(6, 7, 'Your application for "Senior UX Designer" was reviewed.',      1, NOW() - INTERVAL 8 DAY),
+(6, 7, 'Your application for "Senior UX Designer" was accepted.',      0, NOW() - INTERVAL 4 DAY);

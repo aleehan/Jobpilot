@@ -10,3 +10,7 @@ export const getMyApplications = () => request("/applications.php");
  */
 export const createApplication = (formData) =>
   request("/applications.php", { method: "POST", body: formData });
+
+/** Отозвать свой отклик (только в статусе pending, иначе 409) */
+export const withdrawApplication = (id) =>
+  request("/applications.php", { method: "DELETE", params: { id } });

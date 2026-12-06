@@ -48,8 +48,8 @@ export function AuthProvider({ children = null }) {
   }, []);
 
   /** @returns {Promise<{ ok: boolean, errors: object }>} */
-  async function login(email, password) {
-    const result = await loginRequest(email.trim(), password);
+  async function login(email, password, remember = false) {
+    const result = await loginRequest(email.trim(), password, remember);
     if (result.ok) setUser(result.data);
     return { ok: result.ok, errors: result.errors };
   }

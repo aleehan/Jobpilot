@@ -1,0 +1,90 @@
+.skills-input {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.skills-input__label {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--gray-900);
+}
+
+.skills-input__box {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    min-height: var(--input-height);
+    padding: 8px 12px;
+    border: 1px solid var(--gray-100);
+    border-radius: 4px;
+    background-color: var(--gray-00);
+    box-sizing: border-box;
+    transition: border-color var(--transition-duration);
+}
+
+.skills-input__box:focus-within {
+    border-color: var(--primary-500);
+}
+
+.skills-input__box--error {
+    border-color: var(--danger-500);
+}
+
+.skills-input__tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 6px 4px 10px;
+    border-radius: 999px;
+    background-color: var(--primary-50);
+    color: var(--primary-600);
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.skills-input__remove {
+    display: inline-grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: none;
+    color: inherit;
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.skills-input__remove:hover {
+    background-color: var(--primary-100);
+}
+
+.skills-input__field {
+    flex: 1 1 160px;
+    min-width: 120px;
+    height: 32px;
+    padding: 0 4px;
+    border: none;
+    background: none;
+    font-family: var(--font-family-base);
+    font-size: 16px;
+    color: var(--gray-900);
+}
+
+.skills-input__field:focus {
+    outline: none;
+}
+
+.skills-input__field::placeholder {
+    color: var(--gray-400);
+}
+
+.skills-input__error {
+    margin: 0;
+    font-size: 14px;
+    color: var(--danger-500);
+}

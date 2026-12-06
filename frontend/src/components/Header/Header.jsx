@@ -67,18 +67,6 @@ const PhoneIcon = () => (
   </svg>
 );
 
-const ChevronIcon = () => (
-  <svg className="header__chevron" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-    <path
-      d="m6 9 6 6 6-6"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-  </svg>
-);
-
 const UserIcon = () => (
   <svg className="header__user-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
     <circle cx="12" cy="8" r="4" stroke="currentColor" strokeWidth="1.8" />
@@ -96,8 +84,6 @@ function Header({
   logoHref = "/",
   navLinks = [],
   phone = "",
-  language = { label: "", flagSrc: "" },
-  country = { label: "", flagSrc: "" },
   searchPlaceholder = "",
   searchValue = "",
   signInLabel = "Sign In",
@@ -108,8 +94,7 @@ function Header({
   userName = "",
   profileHref = "/profile",
   logoutLabel = "Log Out",
-  onLanguageClick,
-  onCountryClick,
+  notifications = null,
   onSearchChange,
   onSearchSubmit,
   onSignInClick,
@@ -138,18 +123,6 @@ function Header({
       <PhoneIcon />
       <span>{phone}</span>
     </a>
-  );
-
-  const renderLanguage = () => (
-    <button
-      type="button"
-      className="header__select header__select--language"
-      onClick={onLanguageClick}
-    >
-      <img src={language.flagSrc} alt="" className="header__flag" width="24" height="16" />
-      <span>{language.label}</span>
-      {/*<ChevronIcon />*/}
-    </button>
   );
 
   const renderActions = (modifier) => (
@@ -198,7 +171,6 @@ function Header({
           </nav>
           <div className="header__contacts">
             {renderPhone()}
-            {renderLanguage()}
           </div>
         </div>
       </div>
@@ -211,16 +183,6 @@ function Header({
           </Link>
 
           <form className="header__search" role="search" onSubmit={onSearchSubmit}>
-            <button
-              type="button"
-              className="header__select header__select--country"
-              onClick={onCountryClick}
-            >
-              <img src={country.flagSrc} alt="" className="header__flag" width="24" height="16" />
-              <span>{country.label}</span>
-              {/*<ChevronIcon />*/}
-            </button>
-            <span className="header__search-divider" aria-hidden="true" />
             <label className="header__search-field">
               <span className="visually-hidden">{searchPlaceholder}</span>
               <SearchIcon />
@@ -234,6 +196,9 @@ function Header({
               />
             </label>
           </form>
+
+          {/* Колокольчик один на все размеры экрана: на телефоне — рядом с бургером */}
+          {notifications && <div className="header__bell">{notifications}</div>}
 
           {renderActions("desktop")}
 
@@ -262,7 +227,6 @@ function Header({
           {renderActions("mobile")}
           <div className="header__contacts header__contacts--mobile">
             {renderPhone()}
-            {renderLanguage()}
           </div>
         </nav>
       </div>

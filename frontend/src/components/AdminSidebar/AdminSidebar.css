@@ -57,3 +57,25 @@
     width: 100%;
   }
 }
+
+/* Общая раскладка страниц админки: меню слева, содержимое справа */
+.admin-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 32px;
+}
+
+.admin-layout__content {
+  min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  .admin-layout {
+    grid-template-columns: 224px minmax(0, 1fr);
+  }
+
+  .admin-layout__content {
+    padding-left: 32px;
+    border-left: 1px solid var(--gray-100);
+  }
+}

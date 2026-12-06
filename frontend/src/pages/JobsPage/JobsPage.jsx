@@ -9,7 +9,10 @@ import Loader from "../../components/Loader/Loader.jsx";
 import Pagination from "../../components/Pagination/Pagination.jsx";
 import SearchBar from "../../components/SearchBar/SearchBar.jsx";
 import { useFetch } from "../../hooks/useFetch.js";
+import { useAuth } from "../../context/AuthContext.jsx";
 import "./JobsPage.css";
+
+const MATCH_SORT = { value: "match", label: "Best match for me" };
 
 const SORT_OPTIONS = [
   { value: "newest", label: "Newest first" },
@@ -21,12 +24,21 @@ function JobsPage() {
   // Все фильтры, сортировка и страница живут в адресе (/jobs?category=design&sort=salary_desc&page=2):
   // страницу можно обновить F5 или отправить ссылкой, кнопка «Назад» работает
   const [searchParams, setSearchParams] = useSearchParams();
+
+  // Соискатель с навыками или желаемой категорией в профиле по умолчанию видит
+  // сначала самые подходящие вакансии (как рекомендации на HeadHunter)
+  const { user } = useAuth();
+  const hasPreferences =
+    user?.role === "candidate" && (Boolean(user.desired_category) || user.skills?.length > 0);
+  const defaultSort = hasPreferences ? MATCH_SORT.value : "newest";
+  const sortOptions = hasPreferences ? [MATCH_SORT, ...SORT_OPTIONS] : SORT_OPTIONS;
+
   const q = searchParams.get("q") || "";
   const location = searchParams.get("location") || "";
   const category = searchParams.get("category") || "";
   const type = searchParams.get("type") || "";
   const salaryMin = Number(searchParams.get("salary_min")) || 0;
-  const sort = searchParams.get("sort") || "newest";
+  const sort = searchParams.get("sort") || defaultSort;
   const page = Number(searchParams.get("page")) || 1;
 
   // Текст в полях, пока пользователь печатает. В адрес он попадает по кнопке «Find Job».
@@ -37,7 +49,7 @@ function JobsPage() {
   // Вакансии грузятся заново при любом изменении адреса, страница при этом не перезагружается
   const { data, loading, errors, reload } = useFetch(
     () => getJobs({ q, location, category, type, salary_min: salaryMin, sort, page }),
-    [searchParams.toString()],
+    [searchParams.toString(), defaultSort],
   );
   const { data: categories } = useFetch(() => getCategories(), []);
 
@@ -46,7 +58,7 @@ function JobsPage() {
     const next = new URLSearchParams(searchParams);
     for (const [key, value] of Object.entries(changes)) {
       const isEmpty =
-        value === "" || value === 0 || value === null || (key === "sort" && value === "newest");
+        value === "" || value === 0 || value === null || (key === "sort" && value === defaultSort);
       if (isEmpty || (key === "page" && value === 1)) next.delete(key);
       else next.set(key, String(value));
     }
@@ -98,7 +110,7 @@ function JobsPage() {
               value={sort}
               onChange={(event) => updateParams({ sort: event.target.value })}
             >
-              {SORT_OPTIONS.map((option) => (
+              {sortOptions.map((option) => (
                 <option key={option.value} value={option.value}>
                   {option.label}
                 </option>

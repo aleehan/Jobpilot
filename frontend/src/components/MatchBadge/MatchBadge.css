@@ -1,0 +1,32 @@
+.match-badge {
+    display: inline-flex;
+    align-items: center;
+    border-radius: 999px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.match-badge--sm {
+    padding: 2px 8px;
+    font-size: 12px;
+}
+
+.match-badge--md {
+    padding: 4px 12px;
+    font-size: 14px;
+}
+
+.match-badge--high {
+    background-color: var(--success-50);
+    color: var(--success-600);
+}
+
+.match-badge--medium {
+    background-color: var(--primary-50);
+    color: var(--primary-600);
+}
+
+.match-badge--low {
+    background-color: var(--gray-50);
+    color: var(--gray-600);
+}

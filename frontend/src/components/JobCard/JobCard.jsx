@@ -1,15 +1,18 @@
 import { Link } from "react-router-dom";
 import { EMPLOYMENT_TYPES } from "../../utils/constants.js";
+import MatchBadge from "../MatchBadge/MatchBadge.jsx";
+import SaveJobButton from "../SaveJobButton/SaveJobButton.jsx";
 import "./JobCard.css";
 
 /**
  * @typedef {Object} JobCardProps
  * @property {Object | null} [job] вакансия (структура из раздела 7.2)
  * @property {boolean} [featured] выделить карточку жёлтым фоном
+ * @property {(isSaved: boolean) => void} [onSaveChange] вакансию добавили в избранное или убрали
  */
 
 /** @param {JobCardProps} props */
-function JobCard({ job = null, featured = false }) {
+function JobCard({ job = null, featured = false, onSaveChange }) {
   if (!job) {
     return null;
   }
@@ -33,13 +36,22 @@ function JobCard({ job = null, featured = false }) {
         <span className="job-card__salary">
           Salary: ${salaryMin} - ${salaryMax}
         </span>
+        <MatchBadge percent={job.match_percent} />
       </div>
 
       <div className="job-card__footer">
         <div className="job-card__logo">{job.company.charAt(0).toUpperCase()}</div>
 
         <div className="job-card__info">
-          <p className="job-card__company">{job.company}</p>
+          <p className="job-card__company">
+            {job.company_id ? (
+              <Link className="job-card__company-link" to={"/companies/" + job.company_id}>
+                {job.company}
+              </Link>
+            ) : (
+              job.company
+            )}
+          </p>
           <p className="job-card__location">
             <svg
               className="job-card__icon"
@@ -60,21 +72,7 @@ function JobCard({ job = null, featured = false }) {
           </p>
         </div>
 
-        <button className="job-card__bookmark" type="button" aria-label="Save job">
-          <svg
-            width="20"
-            height="20"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M6 3h12v18l-6-4-6 4z" />
-          </svg>
-        </button>
+        <SaveJobButton job={job} className="job-card__bookmark" onChange={onSaveChange} />
       </div>
     </article>
   );

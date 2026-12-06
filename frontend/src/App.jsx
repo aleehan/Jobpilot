@@ -4,6 +4,7 @@ import { useAuth } from "./context/AuthContext.jsx";
 import Header from "./components/Header/Header.jsx";
 import Footer from "./components/Footer/Footer.jsx";
 import ProtectedRoute from "./components/ProtectedRoute/ProtectedRoute.jsx";
+import NotificationBell from "./components/NotificationBell/NotificationBell.jsx";
 
 import HomePage from "./pages/HomePage/HomePage.jsx";
 import LoginPage from "./pages/LoginPage/LoginPage.jsx";
@@ -12,13 +13,16 @@ import ProfilePage from "./pages/ProfilePage/ProfilePage.jsx";
 import NotFoundPage from "./pages/NotFoundPage/NotFoundPage.jsx";
 import JobsPage from "./pages/JobsPage/JobsPage.jsx";
 import JobDetailsPage from "./pages/JobDetailsPage/JobDetailsPage.jsx";
+import CompanyPage from "./pages/CompanyPage/CompanyPage.jsx";
 import ApplySuccessPage from "./pages/ApplySuccessPage/ApplySuccessPage.jsx";
 import MyApplicationsPage from "./pages/MyApplicationsPage/MyApplicationsPage.jsx";
+import SavedJobsPage from "./pages/SavedJobsPage/SavedJobsPage.jsx";
 import DashboardPage from "./pages/DashboardPage/DashboardPage.jsx";
 import JobFormPage from "./pages/JobFormPage/JobFormPage.jsx";
 import DashboardApplicationsPage from "./pages/DashboardApplicationsPage/DashboardApplicationsPage.jsx";
 import AdminPage from "./pages/AdminPage/AdminPage.jsx";
 import AdminUsersPage from "./pages/AdminUsersPage/AdminUsersPage.jsx";
+import AdminJobsPage from "./pages/AdminJobsPage/AdminJobsPage.jsx";
 import AdminCategoriesPage from "./pages/AdminCategoriesPage/AdminCategoriesPage.jsx";
 
 import facebookIcon from "./assets/footer/facebook.svg";
@@ -41,6 +45,7 @@ const footerColumns = [
     links: [
       { label: "Browse Jobs", href: "/jobs" },
       { label: "My Applications", href: "/my-applications" },
+      { label: "Saved Jobs", href: "/saved-jobs" },
       { label: "Candidate Profile", href: "/profile" },
     ],
   },
@@ -81,6 +86,7 @@ function getNavLinks(user, pathname) {
 
   if (user?.role === "candidate") {
     links.push({ label: "My Applications", href: "/my-applications" });
+    links.push({ label: "Saved Jobs", href: "/saved-jobs" });
   }
   if (user?.role === "employer") {
     links.push({ label: "Dashboard", href: "/dashboard" });
@@ -136,9 +142,7 @@ function App() {
           logoText="Jobpilot"
           logoHref="/"
           navLinks={getNavLinks(user, location.pathname)}
-          phone="+1-202-555-0178"
-          language={{ label: "English", flagSrc: "/flags/us.svg" }}
-          country={{ label: "Kazakhstan", flagSrc: "/flags/kz.svg" }}
+          phone="+7 (727) 355-00-00"
           searchPlaceholder="Job title, keyword, company"
           searchValue={searchQuery}
           signInLabel="Sign In"
@@ -149,6 +153,7 @@ function App() {
           userName={user ? user.first_name + " " + user.last_name : ""}
           profileHref="/profile"
           logoutLabel="Log Out"
+          notifications={user ? <NotificationBell key={user.id} /> : null}
           onSearchChange={(event) => setSearchQuery(event.target.value)}
           onSearchSubmit={handleSearchSubmit}
           onSignInClick={() => navigate("/login")}
@@ -163,6 +168,7 @@ function App() {
         <Route path="/" element={<HomePage />} />
         <Route path="/jobs" element={<JobsPage />} />
         <Route path="/jobs/:id" element={<JobDetailsPage />} />
+        <Route path="/companies/:id" element={<CompanyPage />} />
 
         {/* Гость (страницы сами редиректят вошедшего на /) */}
         <Route path="/login" element={<LoginPage />} />
@@ -192,6 +198,14 @@ function App() {
           element={
             <ProtectedRoute role="candidate">
               <MyApplicationsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/saved-jobs"
+          element={
+            <ProtectedRoute role="candidate">
+              <SavedJobsPage />
             </ProtectedRoute>
           }
         />
@@ -248,6 +262,14 @@ function App() {
           }
         />
         <Route
+          path="/admin/jobs"
+          element={
+            <ProtectedRoute role="admin">
+              <AdminJobsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
           path="/admin/categories"
           element={
             <ProtectedRoute role="admin">
@@ -264,10 +286,10 @@ function App() {
           logoText="Jobpilot"
           logoHref="/"
           phoneLabel="Call now:"
-          phone="(319) 555-0115"
-          address="6391 Elgin St. Celina, Delaware 10299, New York, United States of America"
+          phone="+7 (727) 355-00-00"
+          address="59 Tole bi St, Almaty, Kazakhstan"
           columns={footerColumns}
-          copyright="© 2021 Jobpilot - Job Portal. All rights Reserved"
+          copyright={`© ${new Date().getFullYear()} Jobpilot - Job Portal. All rights reserved`}
           socials={socials}
         />
       )}

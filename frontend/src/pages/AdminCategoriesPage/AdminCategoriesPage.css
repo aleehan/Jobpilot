@@ -25,15 +25,7 @@
   color: var(--gray-600);
 }
 
-.admin-categories-page__back {
-  color: var(--primary-500);
-  font-weight: 500;
-  text-decoration: none;
-}
 
-.admin-categories-page__back:hover {
-  text-decoration: underline;
-}
 
 .admin-categories-page__form {
   display: grid;

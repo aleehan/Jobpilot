@@ -13,4 +13,4 @@ if (!$user && !empty($_SESSION['user_id'])) {
     $_SESSION = [];
 }
 
-json_response($user ? format_user($user) : null);
+json_response($user ? format_session_user($user) : null);

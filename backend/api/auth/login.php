@@ -1,6 +1,6 @@
 <?php
 // POST /api/auth/login.php
-// Вход: email, password
+// Вход: email, password, remember (bool, необязательно — cookie на 30 дней вместо «до закрытия браузера»)
 // Ответ: User. 401 — неверная пара, 403 — аккаунт заблокирован.
 require __DIR__ . '/../../init.php';
 
@@ -35,5 +35,8 @@ if ((int) $user['is_active'] !== 1) {
 // Новый id сессии после входа — защита от фиксации сессии
 session_regenerate_id(true);
 $_SESSION['user_id'] = (int) $user['id'];
+if (($input['remember'] ?? false) === true) {
+    remember_session();
+}
 
-json_response(format_user($user));
+json_response(format_session_user($user));

@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
 import { useFetch } from "../../hooks/useFetch.js";
 import {
   createCategory,
@@ -12,6 +11,7 @@ import Input from "../../components/Input/Input.jsx";
 import Modal from "../../components/Modal/Modal.jsx";
 import Loader from "../../components/Loader/Loader.jsx";
 import Alert from "../../components/Alert/Alert.jsx";
+import AdminSidebar from "../../components/AdminSidebar/AdminSidebar.jsx";
 import "./AdminCategoriesPage.css";
 
 const EMPTY_FORM = { label: "", value: "" };
@@ -196,7 +196,9 @@ function AdminCategoriesPage() {
 
   return (
     <main className="admin-categories-page">
-      <div className="container">
+      <div className="container admin-layout">
+        <AdminSidebar />
+        <div className="admin-layout__content">
         <div className="admin-categories-page__heading">
           <div>
             <h1 className="admin-categories-page__title">Categories</h1>
@@ -204,9 +206,6 @@ function AdminCategoriesPage() {
               {data ? `${data.length} categories` : "Manage job categories"}
             </p>
           </div>
-          <Link to="/admin" className="admin-categories-page__back">
-            Back to admin panel
-          </Link>
         </div>
 
         <form className="admin-categories-page__form" onSubmit={handleCreate} noValidate>
@@ -241,6 +240,7 @@ function AdminCategoriesPage() {
         )}
 
         {renderTable()}
+        </div>
       </div>
 
       <Modal

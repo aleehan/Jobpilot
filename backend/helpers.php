@@ -2,6 +2,9 @@
 // backend/helpers.php — общие функции для всех эндпоинтов.
 // Владелец: Участник 1. Новые функции добавляются только через него.
 
+/** Сколько живёт вход с галочкой «Remember Me» */
+const REMEMBER_ME_SECONDS = 30 * 24 * 60 * 60;
+
 // ---------------------------------------------------------------------
 // База данных
 // ---------------------------------------------------------------------
@@ -108,6 +111,23 @@ function is_valid_email(string $email): bool {
 // Числа — (int), флаги — (bool), даты — "YYYY-MM-DD".
 // ---------------------------------------------------------------------
 
+/** Уведомление пользователю (колокольчик в шапке). Вызывать внутри той же транзакции, что и само действие. */
+function notify(int $userId, string $message, ?int $applicationId = null): void {
+    db()->prepare('INSERT INTO notifications (user_id, application_id, message) VALUES (?, ?, ?)')
+        ->execute([$userId, $applicationId, mb_substr($message, 0, 255)]);
+}
+
+/** Cookie сессии на 30 дней, чтобы вход пережил закрытие браузера («Remember Me») */
+function remember_session(): void {
+    setcookie(session_name(), session_id(), [
+        'expires'  => time() + REMEMBER_ME_SECONDS,
+        'path'     => '/',
+        'httponly' => true,
+        'samesite' => 'Lax',
+        'secure'   => !empty($_SERVER['HTTPS']),
+    ]);
+}
+
 /** "2026-10-01 12:30:00" → "2026-10-01" */
 function format_date(?string $value): ?string {
     return $value === null ? null : substr($value, 0, 10);
@@ -126,6 +146,86 @@ function format_user(array $u): array {
         'about'        => $u['about'] ?? '',
         'company_name' => $u['company_name'] ?? '',
     ];
+}
+
+/** Желаемая категория и навыки соискателя (для рекомендаций) */
+function user_preferences(int $userId): array {
+    $stmt = db()->prepare(
+        'SELECT u.desired_category_id, c.slug
+         FROM users u LEFT JOIN categories c ON c.id = u.desired_category_id
+         WHERE u.id = ?'
+    );
+    $stmt->execute([$userId]);
+    $row = $stmt->fetch() ?: ['desired_category_id' => null, 'slug' => null];
+
+    $stmt = db()->prepare('SELECT skill FROM user_skills WHERE user_id = ? ORDER BY skill');
+    $stmt->execute([$userId]);
+
+    return [
+        'category_id' => $row['desired_category_id'] === null ? null : (int) $row['desired_category_id'],
+        'category'    => $row['slug'] ?? '',
+        'skills'      => $stmt->fetchAll(PDO::FETCH_COLUMN),
+    ];
+}
+
+/** User для AuthContext: у соискателя добавлены desired_category (slug) и skills */
+function format_session_user(array $u): array {
+    $user = format_user($u) + ['desired_category' => '', 'skills' => []];
+    if ($u['role'] === 'candidate') {
+        $prefs = user_preferences((int) $u['id']);
+        $user['desired_category'] = $prefs['category'];
+        $user['skills'] = $prefs['skills'];
+    }
+    return $user;
+}
+
+/**
+ * Рекомендации: SQL-выражения «насколько вакансия j подходит соискателю».
+ * Вес: совпадение категории 40% + доля совпавших навыков 60%
+ * (если указано что-то одно — оно даёт все 100%).
+ * Навык совпал, если он есть отдельным словом в названии, описании или требованиях вакансии.
+ * Возвращает null, если у пользователя нет ни категории, ни навыков.
+ *
+ * @return array{0: string, 1: array}|null [фрагмент SELECT, параметры для него]
+ */
+function job_match_sql(?array $user): ?array {
+    if (!$user || $user['role'] !== 'candidate') return null;
+
+    $prefs = user_preferences((int) $user['id']);
+    $skillsCount = count($prefs['skills']);
+    $hasCategory = $prefs['category_id'] !== null;
+    if (!$hasCategory && $skillsCount === 0) return null;
+
+    $categoryWeight = $hasCategory ? ($skillsCount > 0 ? 40 : 100) : 0;
+    $skillWeight = $skillsCount > 0 ? ($hasCategory ? 60 : 100) / $skillsCount : 0;
+
+    // Навык ищется как отдельное слово: «Git» не совпадает с «digital», «Java» — с «JavaScript».
+    // + и . в навыке (C++, Node.js) заменяются на [+] и [.], чтобы REGEXP понимал их буквально.
+    $word = "CONCAT('(^|[^[:alnum:]])', REPLACE(REPLACE(us.skill, '+', '[+]'), '.', '[.]'), '([^[:alnum:]]|$)')";
+    $skillMatches =
+        "FROM user_skills us
+         WHERE us.user_id = ?
+           AND (j.title REGEXP $word
+                OR j.description REGEXP $word
+                OR EXISTS (SELECT 1 FROM job_requirements jr
+                           WHERE jr.job_id = j.id AND jr.text REGEXP $word))";
+
+    // Веса — числа, посчитанные здесь же, а не ввод пользователя: их можно вставить в SQL
+    $sql = sprintf(
+        ', ROUND((j.category_id <=> ?) * %d + (SELECT COUNT(*) %s) * %.4F) AS match_score,
+           (SELECT GROUP_CONCAT(us.skill ORDER BY us.skill SEPARATOR \'|\') %s) AS matched_skills',
+        $categoryWeight, $skillMatches, $skillWeight, $skillMatches
+    );
+    $userId = (int) $user['id'];
+    return [$sql, [$prefs['category_id'], $userId, $userId]];
+}
+
+/** Добавляет к вакансии match_percent и matched_skills, если в выборке был job_match_sql() */
+function with_match(array $job, array $row): array {
+    if (!array_key_exists('match_score', $row)) return $job;
+    $job['match_percent'] = (int) $row['match_score'];
+    $job['matched_skills'] = $row['matched_skills'] ? explode('|', $row['matched_skills']) : [];
+    return $job;
 }
 
 /**
@@ -149,6 +249,11 @@ function format_job(array $row, array $requirements = []): array {
     if (array_key_exists('description', $row)) {
         $job['description'] = $row['description'];
     }
+    // Необязательные поля: попадают в ответ, только если их выбрали в запросе
+    if (array_key_exists('company_id', $row)) $job['company_id'] = (int) $row['company_id'];
+    if (array_key_exists('views_count', $row)) $job['views_count'] = (int) $row['views_count'];
+    if (array_key_exists('is_blocked', $row)) $job['is_blocked'] = (bool) $row['is_blocked'];
+    if (array_key_exists('is_saved', $row)) $job['is_saved'] = (bool) $row['is_saved'];
     $job['requirements'] = array_values(array_map('strval', $requirements));
     return $job;
 }
@@ -170,10 +275,11 @@ function format_application(array $row): array {
         'status'       => $row['status'],
         'created_at'   => format_date($row['created_at']),
     ];
-    foreach (['job_title', 'company', 'location'] as $key) {
+    foreach (['job_title', 'company', 'location', 'employer_comment'] as $key) {
         if (array_key_exists($key, $row)) {
             $application[$key] = $row[$key];
         }
     }
+    if (array_key_exists('company_id', $row)) $application['company_id'] = (int) $row['company_id'];
     return $application;
 }

@@ -1,0 +1,8 @@
+/* Размеры и фон задаёт место использования (job-card__bookmark, job-details__bookmark) */
+.save-job-button:disabled {
+  cursor: wait;
+}
+
+.save-job-button.save-job-button--saved {
+  color: var(--primary-500);
+}

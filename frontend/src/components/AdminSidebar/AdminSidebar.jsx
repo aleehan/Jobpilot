@@ -4,6 +4,7 @@ import "./AdminSidebar.css";
 const LINKS = [
   { to: "/admin", label: "Reports", end: true },
   { to: "/admin/users", label: "Users", end: false },
+  { to: "/admin/jobs", label: "Jobs", end: false },
   { to: "/admin/categories", label: "Categories", end: false },
 ];
 

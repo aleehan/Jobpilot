@@ -1,0 +1,72 @@
+.recommended-jobs {
+    padding-block: 48px 0;
+    font-family: var(--font-family-base);
+}
+
+.recommended-jobs__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.recommended-jobs__title {
+    margin: 0 0 8px;
+    font-size: 28px;
+    font-weight: 500;
+    color: var(--gray-900);
+}
+
+.recommended-jobs__subtitle {
+    margin: 0;
+    color: var(--gray-500);
+}
+
+.recommended-jobs__all,
+.recommended-jobs__cta {
+    color: var(--primary-500);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.recommended-jobs__all:hover,
+.recommended-jobs__cta:hover {
+    text-decoration: underline;
+}
+
+.recommended-jobs__grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 24px;
+}
+
+.recommended-jobs__empty {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 24px;
+    border: 1px dashed var(--primary-100);
+    border-radius: 8px;
+    background-color: var(--primary-50);
+    color: var(--gray-700);
+}
+
+.recommended-jobs__empty p {
+    margin: 0;
+}
+
+@media (min-width: 768px) {
+    .recommended-jobs__grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (min-width: 1024px) {
+    .recommended-jobs__grid {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}

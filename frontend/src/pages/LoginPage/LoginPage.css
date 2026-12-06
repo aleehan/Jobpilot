@@ -88,7 +88,6 @@
 
 .login-page__options {
     display: flex;
-    justify-content: space-between;
     align-items: center;
     gap: 16px;
 }
@@ -110,16 +109,6 @@
     cursor: pointer;
 }
 
-.login-page__forgot {
-    padding: 0;
-    border: none;
-    background: none;
-    font-family: inherit;
-    font-size: 14px;
-    font-weight: 500;
-    color: var(--primary-500);
-    cursor: pointer;
-}
 
 .login-page__form-error {
     margin: 0;

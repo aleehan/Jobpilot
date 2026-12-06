@@ -55,3 +55,23 @@ export function validateProfile(values, role = "candidate") {
 
   return errors;
 }
+
+export function validatePasswordChange(values) {
+  const errors = {};
+
+  if (isEmpty(values.current_password)) errors.current_password = "Enter your current password";
+
+  if (isEmpty(values.new_password)) errors.new_password = "Password is required";
+  else if (values.new_password.length < 8) {
+    errors.new_password = "Password must be at least 8 characters";
+  } else if (values.new_password === values.current_password) {
+    errors.new_password = "New password must differ from the current one";
+  }
+
+  if (isEmpty(values.new_password_confirm)) errors.new_password_confirm = "Confirm your password";
+  else if (values.new_password !== values.new_password_confirm) {
+    errors.new_password_confirm = "Passwords do not match";
+  }
+
+  return errors;
+}

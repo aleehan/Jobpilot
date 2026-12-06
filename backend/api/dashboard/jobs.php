@@ -28,9 +28,9 @@ const REQUIREMENTS_LIMIT = 20;
  */
 function fetch_employer_jobs(PDO $pdo, int $employerId, ?int $jobId = null): array {
     $sql =
-        "SELECT j.id, j.employer_id, j.title, co.name AS company, c.slug AS category,
+        "SELECT j.id, j.employer_id, j.title, co.id AS company_id, co.name AS company, c.slug AS category,
                 et.slug AS employment_type, j.salary_min, j.salary_max, j.location,
-                j.description, j.is_active, j.created_at,
+                j.description, j.is_active, j.is_blocked, j.views_count, j.created_at,
                 COUNT(a.id)                              AS applications_count,
                 COALESCE(SUM(a.status = 'pending'), 0)   AS pending_count,
                 MAX(a.created_at)                        AS last_application_at
@@ -46,8 +46,9 @@ function fetch_employer_jobs(PDO $pdo, int $employerId, ?int $jobId = null): arr
         $params[] = $jobId;
     }
     // Все неагрегированные колонки перечислены явно: так запрос работает и в MariaDB с ONLY_FULL_GROUP_BY
-    $sql .= ' GROUP BY j.id, j.employer_id, j.title, co.name, c.slug, et.slug, j.salary_min,
-                       j.salary_max, j.location, j.description, j.is_active, j.created_at
+    $sql .= ' GROUP BY j.id, j.employer_id, j.title, co.id, co.name, c.slug, et.slug, j.salary_min,
+                       j.salary_max, j.location, j.description, j.is_active, j.is_blocked,
+                       j.views_count, j.created_at
               ORDER BY j.created_at DESC, j.id DESC';
 
     $stmt = $pdo->prepare($sql);
@@ -252,7 +253,8 @@ if ($method === 'PUT') {
         $pdo->prepare(
             'UPDATE jobs
              SET company_id = ?, category_id = ?, employment_type_id = ?, title = ?,
-                 salary_min = ?, salary_max = ?, location = ?, description = ?, is_active = ?
+                 salary_min = ?, salary_max = ?, location = ?, description = ?,
+                 is_active = IF(is_blocked = 1, 0, ?)   -- скрытую админом вакансию включить нельзя
              WHERE id = ? AND employer_id = ?'
         )->execute([
             $companyId, $job['category_id'], $job['type_id'], $job['title'],

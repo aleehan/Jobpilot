@@ -2,8 +2,8 @@ import { request } from "./request.js";
 
 export const getMe = () => request("/auth/me.php");
 
-export const loginRequest = (email, password) =>
-  request("/auth/login.php", { method: "POST", body: { email, password } });
+export const loginRequest = (email, password, remember = false) =>
+  request("/auth/login.php", { method: "POST", body: { email, password, remember } });
 
 /** values — весь объект формы, включая password_confirm и terms */
 export const registerRequest = (values) =>

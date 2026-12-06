@@ -5,7 +5,9 @@
 //                к полям из раздела 6.3 добавлены: resume_url, history [{ old_status, new_status,
 //                changed_at, changed_by }]
 //                Неизвестный status → 422, чужой job_id → пустой список
-//   PUT    ?id=  вход: status (pending | reviewed | accepted | rejected) → Application
+//   PUT    ?id=  вход: status (pending | reviewed | accepted | rejected),
+//                comment — необязательное сообщение соискателю (до 500 символов, "" — удалить) → Application
+//                Соискатель получает уведомление о новом статусе или новом сообщении.
 //                404 отклик на чужую вакансию, 422 неизвестный статус
 //                Транзакция: SELECT ... FOR UPDATE → UPDATE applications → INSERT history
 require __DIR__ . '/../../init.php';
@@ -24,7 +26,7 @@ const APPLICATION_STATUSES = ['pending', 'reviewed', 'accepted', 'rejected'];
 function fetch_employer_applications(PDO $pdo, int $employerId, array $filters = []): array {
     $sql =
         'SELECT a.id, a.job_id, a.user_id, a.full_name, a.email, a.phone, a.cover_letter,
-                a.status, a.created_at,
+                a.status, a.employer_comment, a.created_at,
                 j.title AS job_title, j.location, co.name AS company,
                 r.original_name AS resume_name
          FROM applications a
@@ -110,18 +112,33 @@ if (!is_string($status) || !in_array($status, APPLICATION_STATUSES, true)) {
     json_error(['status' => 'Unknown status'], 422);
 }
 
+// comment не прислали — сообщение не меняется
+$hasComment = array_key_exists('comment', $input);
+// Массив или объект вместо текста — ошибка, а не молчаливое удаление сообщения
+if ($hasComment && !is_string($input['comment'])) json_error(['comment' => 'Message must be text'], 422);
+$comment = $hasComment ? clean_text($input['comment'], 501) : '';
+if (mb_strlen($comment) > 500) json_error(['comment' => 'Message must be at most 500 characters'], 422);
+
+const STATUS_MESSAGES = [
+    'pending'  => 'Your application for "%s" is pending again.',
+    'reviewed' => 'Your application for "%s" was reviewed.',
+    'accepted' => 'Your application for "%s" was accepted.',
+    'rejected' => 'Your application for "%s" was rejected.',
+];
+
 $pdo->beginTransaction();
 try {
     // Блокируем строку и сразу проверяем, что отклик на вакансию ЭТОГО работодателя
     $stmt = $pdo->prepare(
-        'SELECT a.status
+        'SELECT a.status, a.employer_comment, a.user_id, j.title
          FROM applications a
          JOIN jobs j ON j.id = a.job_id
          WHERE a.id = ? AND j.employer_id = ?
          FOR UPDATE'
     );
     $stmt->execute([$id, $employerId]);
-    $oldStatus = $stmt->fetchColumn();
+    $current = $stmt->fetch();
+    $oldStatus = $current ? $current['status'] : false;
 
     if ($oldStatus === false) {
         $pdo->rollBack();
@@ -136,6 +153,18 @@ try {
             'INSERT INTO application_status_history (application_id, old_status, new_status, changed_by)
              VALUES (?, ?, ?, ?)'
         )->execute([$id, $oldStatus, $status, $employerId]);
+        notify((int) $current['user_id'], sprintf(STATUS_MESSAGES[$status], $current['title']), $id);
+    }
+
+    if ($hasComment && $comment !== $current['employer_comment']) {
+        $pdo->prepare('UPDATE applications SET employer_comment = ? WHERE id = ?')->execute([$comment, $id]);
+        if ($comment !== '') {
+            notify(
+                (int) $current['user_id'],
+                sprintf('The employer sent you a message about "%s".', $current['title']),
+                $id
+            );
+        }
     }
 
     $pdo->commit();

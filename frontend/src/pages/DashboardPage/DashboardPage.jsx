@@ -153,7 +153,10 @@ function DashboardPage() {
                     {job.title}
                   </Link>
                   <p className="dashboard-page__meta">
-                    {job.company} · {job.location}
+                    <Link className="dashboard-page__company-link" to={`/companies/${job.company_id}`}>
+                      {job.company}
+                    </Link>{" "}
+                    · {job.location}
                   </p>
                   <p className="dashboard-page__meta">
                     {EMPLOYMENT_TYPES.find((type) => type.value === job.employment_type)?.label ??
@@ -166,7 +169,7 @@ function DashboardPage() {
                   <span
                     className={`dashboard-page__status${job.is_active ? " dashboard-page__status--active" : ""}`}
                   >
-                    {job.is_active ? "Active" : "Inactive"}
+                    {job.is_blocked ? "Hidden by admin" : job.is_active ? "Active" : "Inactive"}
                   </span>
                 </td>
                 <td className="dashboard-page__td">
@@ -186,6 +189,11 @@ function DashboardPage() {
                   {job.last_application_at && (
                     <p className="dashboard-page__meta">last {job.last_application_at}</p>
                   )}
+                  <p className="dashboard-page__meta">
+                    {job.views_count} views
+                    {job.views_count > 0 &&
+                      ` · ${Math.round((job.applications_count / job.views_count) * 100)}% applied`}
+                  </p>
                 </td>
                 <td className="dashboard-page__td">
                   <div className="dashboard-page__actions">
