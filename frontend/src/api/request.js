@@ -6,6 +6,24 @@ const API_URL = import.meta.env.VITE_API_URL || "/api";
 // Событие для AuthContext: сервер ответил 401 — сессии больше нет (истекла или админ заблокировал)
 export const SESSION_EXPIRED_EVENT = "jobpilot:session-expired";
 
+// Хостинг InfinityFree пропускает запросы только с cookie __test, которую ставит его проверка
+// при открытии страницы (скрипт /aes.js). Если cookie нет или она устарела, вместо JSON приходит
+// HTML этой проверки. Тогда перезагружаем страницу: проверка пройдёт в браузере и поставит cookie.
+// Не чаще раза в 30 секунд, чтобы не уйти в бесконечную перезагрузку.
+const HOST_CHECK_KEY = "jobpilot:host-check-reload";
+
+function isHostingCheck(text) {
+  return text.includes("/aes.js") && text.includes("__test");
+}
+
+function reloadForHostingCheck() {
+  const last = Number(sessionStorage.getItem(HOST_CHECK_KEY) || 0);
+  if (Date.now() - last < 30000) return false;
+  sessionStorage.setItem(HOST_CHECK_KEY, String(Date.now()));
+  window.location.reload();
+  return true;
+}
+
 /**
  * @param {string} path путь от /api, например "/jobs.php"
  * @param {{ method?: string, body?: object | FormData, params?: object }} [options]
@@ -36,13 +54,26 @@ export async function request(path, { method = "GET", body, params } = {}) {
     if (response.status === 401 && path !== "/auth/login.php") {
       window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
     }
-    const json = await response.json().catch(() => null);
+    const text = await response.text();
+    let json = null;
+    try {
+      json = JSON.parse(text);
+    } catch {
+      json = null;
+    }
     if (!json) {
+      const reloading = isHostingCheck(text) && reloadForHostingCheck();
       return {
         ok: false,
         status: response.status,
         data: null,
-        errors: { form: "Unexpected server response" },
+        errors: {
+          form: reloading
+            ? "Refreshing the page..."
+            : isHostingCheck(text)
+              ? "The hosting security check failed. Refresh the page (Ctrl+F5) and try again."
+              : "Unexpected server response",
+        },
       };
     }
     return {

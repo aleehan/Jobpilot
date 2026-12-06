@@ -88,16 +88,32 @@ with a matching HTTP status code.
 
 ## Deployment
 
-1. Create a MySQL database on the hosting and import `backend/database.sql` in its phpMyAdmin.
-   Remove the `DROP DATABASE`, `CREATE DATABASE` and `USE` lines first: the hosting database already exists.
-2. `cd frontend && npm run build`.
-3. Upload to the site root (`htdocs` / `public_html`): the contents of `frontend/dist`, the `backend/api` folder,
-   `backend/init.php`, `backend/helpers.php`, `backend/config.php` (with the hosting DB credentials)
-   and `backend/uploads` with its `.htaccess`. Do not upload `database.sql`.
-4. Add `.htaccess` to the site root so links like `/jobs/5` open the React app:
-   ```apache
-   RewriteEngine On
-   RewriteCond %{REQUEST_FILENAME} !-f
-   RewriteCond %{REQUEST_FILENAME} !-d
-   RewriteRule ^ index.html [L]
+**Live site:** https://jobpilot-kbtu.freedev.app (InfinityFree; files in `jobpilot-kbtu.freedev.app/htdocs`).
+Hosting database details are only in `backend/config.production.php`, which is not in Git.
+
+### Update the site
+
+1. Once: create `backend/config.production.php` (the script creates it from `config.example.php` if it is missing)
+   and fill in the hosting database details. The password is on InfinityFree → MySQL Databases → MySQL Password.
+   The file is in `.gitignore`.
+2. Build:
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File deploy/build.ps1
    ```
+   It creates `deploy-build/`:
+   - `jobpilot-site.zip` is the whole site: frontend build, `api/`, `init.php`, `helpers.php`, `config.php`,
+     `uploads/` and the root `.htaccess`;
+   - `database.sql` is the schema for the hosting: no `CREATE DATABASE` / `USE`, and every table is dropped
+     and created again.
+3. Files: InfinityFree → File Manager → `jobpilot-kbtu.freedev.app` → `htdocs` → **Upload & Unzip** → `jobpilot-site.zip`.
+   Existing files are overwritten.
+4. Database, only when `database.sql` changed: InfinityFree → MySQL Databases → **phpMyAdmin** → Import →
+   `deploy-build/database.sql` → Import. **This resets all data on the live site to the test data.**
+5. Open the site and press Ctrl+F5.
+
+### What the root `.htaccess` does (`deploy/htaccess-root`)
+
+- links like `/jobs/5` and `/companies/3` open the React app;
+- `/api/...` serves only real files, so a missing endpoint returns 404 instead of the React page;
+- `config.php`, `helpers.php` and `init.php` cannot be opened from the browser (403);
+- `uploads/` has its own `.htaccess`: resumes are downloaded only through `api/dashboard/resume.php`.
