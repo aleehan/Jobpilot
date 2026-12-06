@@ -8,6 +8,8 @@ import Loader from "../../components/Loader/Loader.jsx";
 import Alert from "../../components/Alert/Alert.jsx";
 import { useFetch } from "../../hooks/useFetch.js";
 import { getHome } from "../../api/home.js";
+import RecommendedJobs from "../../components/RecommendedJobs/RecommendedJobs.jsx";
+import { useAuth } from "../../context/AuthContext.jsx";
 
 /** Ссылка на каталог с поиском: "Digital Marketing" → "/jobs?q=Digital+Marketing" */
 function jobsSearchHref(query) {
@@ -74,6 +76,7 @@ function HomePage() {
 
   // Статистика и популярные категории из базы (Q2, Q3)
   const { data, loading, errors, reload } = useFetch(() => getHome(), []);
+  const { user } = useAuth();
 
   function renderPopular() {
     if (loading) return <Loader label="Loading popular categories..." />;
@@ -131,6 +134,7 @@ function HomePage() {
         onLocationChange={(event) => setLocationQuery(event.target.value)}
         onSearchSubmit={handleSearchSubmit}
       />
+      {user?.role === "candidate" && <RecommendedJobs />}
       {renderPopular()}
       <HowItWorks title="How jobpilot work" steps={howItWorksSteps} />
     </main>

@@ -142,6 +142,86 @@ function format_user(array $u): array {
     ];
 }
 
+/** Желаемая категория и навыки соискателя (для рекомендаций) */
+function user_preferences(int $userId): array {
+    $stmt = db()->prepare(
+        'SELECT u.desired_category_id, c.slug
+         FROM users u LEFT JOIN categories c ON c.id = u.desired_category_id
+         WHERE u.id = ?'
+    );
+    $stmt->execute([$userId]);
+    $row = $stmt->fetch() ?: ['desired_category_id' => null, 'slug' => null];
+
+    $stmt = db()->prepare('SELECT skill FROM user_skills WHERE user_id = ? ORDER BY skill');
+    $stmt->execute([$userId]);
+
+    return [
+        'category_id' => $row['desired_category_id'] === null ? null : (int) $row['desired_category_id'],
+        'category'    => $row['slug'] ?? '',
+        'skills'      => $stmt->fetchAll(PDO::FETCH_COLUMN),
+    ];
+}
+
+/** User для AuthContext: у соискателя добавлены desired_category (slug) и skills */
+function format_session_user(array $u): array {
+    $user = format_user($u) + ['desired_category' => '', 'skills' => []];
+    if ($u['role'] === 'candidate') {
+        $prefs = user_preferences((int) $u['id']);
+        $user['desired_category'] = $prefs['category'];
+        $user['skills'] = $prefs['skills'];
+    }
+    return $user;
+}
+
+/**
+ * Рекомендации: SQL-выражения «насколько вакансия j подходит соискателю».
+ * Вес: совпадение категории 40% + доля совпавших навыков 60%
+ * (если указано что-то одно — оно даёт все 100%).
+ * Навык совпал, если он есть отдельным словом в названии, описании или требованиях вакансии.
+ * Возвращает null, если у пользователя нет ни категории, ни навыков.
+ *
+ * @return array{0: string, 1: array}|null [фрагмент SELECT, параметры для него]
+ */
+function job_match_sql(?array $user): ?array {
+    if (!$user || $user['role'] !== 'candidate') return null;
+
+    $prefs = user_preferences((int) $user['id']);
+    $skillsCount = count($prefs['skills']);
+    $hasCategory = $prefs['category_id'] !== null;
+    if (!$hasCategory && $skillsCount === 0) return null;
+
+    $categoryWeight = $hasCategory ? ($skillsCount > 0 ? 40 : 100) : 0;
+    $skillWeight = $skillsCount > 0 ? ($hasCategory ? 60 : 100) / $skillsCount : 0;
+
+    // Навык ищется как отдельное слово: «Git» не совпадает с «digital», «Java» — с «JavaScript».
+    // + и . в навыке (C++, Node.js) заменяются на [+] и [.], чтобы REGEXP понимал их буквально.
+    $word = "CONCAT('(^|[^[:alnum:]])', REPLACE(REPLACE(us.skill, '+', '[+]'), '.', '[.]'), '([^[:alnum:]]|$)')";
+    $skillMatches =
+        "FROM user_skills us
+         WHERE us.user_id = ?
+           AND (j.title REGEXP $word
+                OR j.description REGEXP $word
+                OR EXISTS (SELECT 1 FROM job_requirements jr
+                           WHERE jr.job_id = j.id AND jr.text REGEXP $word))";
+
+    // Веса — числа, посчитанные здесь же, а не ввод пользователя: их можно вставить в SQL
+    $sql = sprintf(
+        ', ROUND((j.category_id <=> ?) * %d + (SELECT COUNT(*) %s) * %.4F) AS match_score,
+           (SELECT GROUP_CONCAT(us.skill ORDER BY us.skill SEPARATOR \'|\') %s) AS matched_skills',
+        $categoryWeight, $skillMatches, $skillWeight, $skillMatches
+    );
+    $userId = (int) $user['id'];
+    return [$sql, [$prefs['category_id'], $userId, $userId]];
+}
+
+/** Добавляет к вакансии match_percent и matched_skills, если в выборке был job_match_sql() */
+function with_match(array $job, array $row): array {
+    if (!array_key_exists('match_score', $row)) return $job;
+    $job['match_percent'] = (int) $row['match_score'];
+    $job['matched_skills'] = $row['matched_skills'] ? explode('|', $row['matched_skills']) : [];
+    return $job;
+}
+
 /**
  * Вакансия. В $row ожидаются алиасы company, category, employment_type (раздел 5.3).
  * description отдаётся, только если он есть в выборке (в каталоге его можно не выбирать).

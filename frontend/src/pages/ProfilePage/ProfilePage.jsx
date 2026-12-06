@@ -3,6 +3,9 @@ import { NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext.jsx";
 import Button from "../../components/Button/Button.jsx";
 import Input from "../../components/Input/Input.jsx";
+import SkillsInput from "../../components/SkillsInput/SkillsInput.jsx";
+import { useFetch } from "../../hooks/useFetch.js";
+import { getCategories } from "../../api/categories.js";
 import { validateProfile } from "../../utils/validation.js";
 import ChangePasswordForm from "./ChangePasswordForm.jsx";
 import "./ProfilePage.css";
@@ -24,6 +27,8 @@ function getInitialValues(user) {
     about: user?.about ?? "",
     email: user?.email ?? "",
     phone: user?.phone ?? "",
+    desired_category: user?.desired_category ?? "",
+    skills: user?.skills ?? [],
   };
 }
 
@@ -82,6 +87,8 @@ function ProfilePage() {
   const navigate = useNavigate();
   const isEmployer = user?.role === "employer";
   const isAdmin = user?.role === "admin";
+  const isCandidate = user?.role === "candidate";
+  const { data: categories } = useFetch(() => getCategories(), []);
 
   // Функция в useState — значения из профиля берутся один раз, при открытии страницы
   const [values, setValues] = useState(() => getInitialValues(user));
@@ -97,6 +104,12 @@ function ProfilePage() {
     if (errors[name] || errors.form) {
       setErrors({ ...errors, [name]: "", form: "" });
     }
+  }
+
+  function handleSkillsChange(skills) {
+    setValues({ ...values, skills });
+    setIsSaved(false);
+    if (errors.skills) setErrors({ ...errors, skills: "" });
   }
 
   async function handleSubmit(event) {
@@ -238,6 +251,37 @@ function ProfilePage() {
                 </div>
               </div>
             </div>
+
+            {isCandidate && (
+              <div className="profile-page__section">
+                <h2 className="profile-page__section-title">Job Preferences</h2>
+                <p className="profile-page__section-hint">
+                  Jobs that match your category and skills are shown first and marked with
+                  a match percentage.
+                </p>
+                <div className="profile-page__grid">
+                  <Input
+                    label="Desired Category"
+                    name="desired_category"
+                    type="select"
+                    placeholder="Any category"
+                    options={categories ?? []}
+                    value={values.desired_category}
+                    onChange={handleChange}
+                    error={errors.desired_category}
+                  />
+                  <div className="profile-page__field-full">
+                    <SkillsInput
+                      label="Skills"
+                      value={values.skills}
+                      onChange={handleSkillsChange}
+                      error={errors.skills}
+                      placeholder="React, PHP, Figma... press Enter after each"
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
 
             <div className="profile-page__section">
               <h2 className="profile-page__section-title">Contact Information</h2>

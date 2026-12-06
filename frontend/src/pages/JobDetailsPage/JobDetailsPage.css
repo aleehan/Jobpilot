@@ -314,3 +314,39 @@
     grid-template-columns: repeat(3, 1fr);
   }
 }
+/* Совпадение с профилем соискателя */
+.job-details__match .job-details__card-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.job-details__match-text {
+    margin: 0;
+    color: var(--gray-600);
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.job-details__match-text a {
+    color: var(--primary-500);
+}
+
+.job-details__match-skills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 12px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.job-details__match-skills li {
+    padding: 4px 10px;
+    border-radius: 999px;
+    background-color: var(--success-50);
+    color: var(--success-600);
+    font-size: 14px;
+    font-weight: 500;
+}

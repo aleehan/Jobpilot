@@ -2,13 +2,16 @@
 // GET /api/jobs.php — публичный каталог вакансий
 //
 //   Список: ?q=&location=&category=&type=&salary_min=&sort=&page=&per_page=
-//     sort: newest (по умолчанию) | salary_desc | salary_asc, неизвестное значение → newest
+//     sort: newest (по умолчанию) | salary_desc | salary_asc | match, неизвестное значение → newest
+//     match — сначала самые подходящие соискателю (по желаемой категории и навыкам профиля).
+//     Соискателю с заполненными предпочтениями в каждой вакансии приходят match_percent и matched_skills.
 //     per_page: по умолчанию 6, максимум 24
 //     Ответ: { items: [Job], total, page, per_page, pages }. Только is_active = 1.
 //     Страница за пределами списка — пустой items, не ошибка.
 //
 //   Одна вакансия: ?id=
 //     Ответ: Job + description, requirements, has_applied, applications_count, related (до 3 Job)
+//            (+ match_percent, matched_skills для соискателя с предпочтениями)
 //     404, если вакансии нет или она неактивна.
 require __DIR__ . '/../init.php';
 
@@ -18,6 +21,8 @@ const JOBS_DEFAULT_PER_PAGE = 6;
 const JOBS_MAX_PER_PAGE     = 24;
 
 $pdo = db();
+$user = current_user();                           // гость → null
+[$matchSql, $matchParams] = job_match_sql($user) ?? ['', []];
 
 // Общая часть Q1 и Q4: JOIN нужен, чтобы получить company, category и employment_type строками
 const JOB_FROM =
@@ -31,7 +36,6 @@ const JOB_FROM =
 // ---------------------------------------------------------------------
 if (isset($_GET['id'])) {
     $id = require_id();
-    $user = current_user();                       // гость → null
     $userId = $user ? (int) $user['id'] : 0;      // для гостя has_applied всегда false
 
     // Q4. Детали вакансии: JOIN, подзапрос COUNT, EXISTS
@@ -42,10 +46,10 @@ if (isset($_GET['id'])) {
                 (SELECT COUNT(*) FROM applications a WHERE a.job_id = j.id) AS applications_count,
                 EXISTS (SELECT 1 FROM applications a
                         WHERE a.job_id = j.id AND a.user_id = ?) AS has_applied'
-        . JOB_FROM .
+        . $matchSql . JOB_FROM .
         ' WHERE j.id = ? AND j.is_active = 1'
     );
-    $stmt->execute([$userId, $id]);
+    $stmt->execute([$userId, ...$matchParams, $id]);
     $row = $stmt->fetch();
     if (!$row) {
         json_error(['form' => 'Job not found'], 404);
@@ -68,7 +72,7 @@ if (isset($_GET['id'])) {
     $stmt->execute([(int) $row['category_id'], $id]);
     $related = array_map(fn (array $r): array => format_job($r), $stmt->fetchAll());
 
-    json_response(format_job($row, $requirements) + [
+    json_response(with_match(format_job($row, $requirements), $row) + [
         'has_applied'        => (bool) $row['has_applied'],
         'applications_count' => (int) $row['applications_count'],
         'related'            => $related,
@@ -93,6 +97,9 @@ $orders = [
     'salary_desc' => 'j.salary_max DESC, j.created_at DESC, j.id DESC',
     'salary_asc'  => 'j.salary_min ASC, j.created_at DESC, j.id DESC',
 ];
+if ($matchSql !== '') {
+    $orders['match'] = 'match_score DESC, j.created_at DESC, j.id DESC';
+}
 $sort = $_GET['sort'] ?? 'newest';
 $orderSql = $orders[is_string($sort) ? $sort : 'newest'] ?? $orders['newest'];
 
@@ -134,14 +141,14 @@ $stmt = $pdo->prepare(
     'SELECT j.id, j.employer_id, j.title, j.salary_min, j.salary_max, j.location,
             j.is_active, DATE(j.created_at) AS created_at,
             co.name AS company, c.slug AS category, et.slug AS employment_type'
-    . JOB_FROM . $whereSql .
+    . $matchSql . JOB_FROM . $whereSql .
     ' ORDER BY ' . $orderSql .
     ' LIMIT ' . (int) $perPage . ' OFFSET ' . (int) $offset
 );
-$stmt->execute($params);
+$stmt->execute([...$matchParams, ...$params]);
 
 json_response([
-    'items'    => array_map(fn (array $r): array => format_job($r), $stmt->fetchAll()),
+    'items'    => array_map(fn (array $r): array => with_match(format_job($r), $r), $stmt->fetchAll()),
     'total'    => $total,
     'page'     => $page,
     'per_page' => $perPage,

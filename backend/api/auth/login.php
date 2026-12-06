@@ -39,4 +39,4 @@ if (($input['remember'] ?? false) === true) {
     remember_session();
 }
 
-json_response(format_user($user));
+json_response(format_session_user($user));

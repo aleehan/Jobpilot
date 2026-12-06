@@ -10,6 +10,7 @@ import { useAuth } from "../../context/AuthContext.jsx";
 import { useFetch } from "../../hooks/useFetch.js";
 import { EMPLOYMENT_TYPES } from "../../utils/constants.js";
 import ApplyModal from "../../components/ApplyModal/ApplyModal.jsx";
+import MatchBadge from "../../components/MatchBadge/MatchBadge.jsx";
 import NotFoundPage from "../NotFoundPage/NotFoundPage.jsx";
 import "./JobDetailsPage.css";
 
@@ -114,6 +115,42 @@ function JobDetailsPage() {
     );
   };
 
+  // Насколько вакансия подходит соискателю: процент и совпавшие навыки из профиля
+  const renderMatch = () => {
+    if (job.match_percent === undefined) {
+      return (
+        <div className="job-details__card job-details__match">
+          <h3 className="job-details__card-title">How well do you match?</h3>
+          <p className="job-details__match-text">
+            Add your skills and desired category in <Link to="/profile">Settings</Link> to see
+            how well this job matches you.
+          </p>
+        </div>
+      );
+    }
+    return (
+      <div className="job-details__card job-details__match">
+        <h3 className="job-details__card-title">
+          Your match <MatchBadge percent={job.match_percent} size="md" showZero />
+        </h3>
+        {job.matched_skills.length > 0 ? (
+          <>
+            <p className="job-details__match-text">Your skills that this job needs:</p>
+            <ul className="job-details__match-skills">
+              {job.matched_skills.map((skill) => (
+                <li key={skill}>{skill}</li>
+              ))}
+            </ul>
+          </>
+        ) : (
+          <p className="job-details__match-text">
+            None of the skills in your profile are mentioned in this job.
+          </p>
+        )}
+      </div>
+    );
+  };
+
   return (
     <main className="job-details">
       <section className="job-details__top">
@@ -183,6 +220,8 @@ function JobDetailsPage() {
             </div>
 
             <aside className="job-details__aside">
+              {user?.role === "candidate" && renderMatch()}
+
               <div className="job-details__card job-details__card--split">
                 <div className="job-details__stat">
                   <p className="job-details__stat-label">Salary (USD)</p>

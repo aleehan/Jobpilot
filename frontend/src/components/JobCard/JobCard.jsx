@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { EMPLOYMENT_TYPES } from "../../utils/constants.js";
+import MatchBadge from "../MatchBadge/MatchBadge.jsx";
 import "./JobCard.css";
 
 /**
@@ -33,6 +34,7 @@ function JobCard({ job = null, featured = false }) {
         <span className="job-card__salary">
           Salary: ${salaryMin} - ${salaryMax}
         </span>
+        <MatchBadge percent={job.match_percent} />
       </div>
 
       <div className="job-card__footer">

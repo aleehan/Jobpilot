@@ -69,4 +69,4 @@ $_SESSION['user_id'] = $userId;
 $stmt = $pdo->prepare('SELECT * FROM users WHERE id = ?');
 $stmt->execute([$userId]);
 
-json_response(format_user($stmt->fetch()), 201);
+json_response(format_session_user($stmt->fetch()), 201);
