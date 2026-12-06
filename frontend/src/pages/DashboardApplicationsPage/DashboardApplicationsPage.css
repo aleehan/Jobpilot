@@ -49,13 +49,7 @@
   margin: 0;
 }
 .dashboard-applications-page__notice {
-  margin: var(--dashboard-applications-page-size-16) 0;
-  color: var(--success-500);
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-}
-.dashboard-applications-page__notice:empty {
-  margin: 0;
+  margin-top: var(--dashboard-applications-page-size-16);
 }
 .dashboard-applications-page__list {
   list-style: none;
@@ -125,8 +119,57 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+.dashboard-applications-page__card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--dashboard-applications-page-size-16);
+}
 .dashboard-applications-page__status-control {
+  flex: 1 1 200px;
   max-width: var(--dashboard-applications-page-size-320);
+}
+.dashboard-applications-page__download {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 var(--dashboard-applications-page-size-20);
+  border: var(--dashboard-applications-page-size-1) solid var(--primary-500);
+  border-radius: 4px;
+  color: var(--primary-500);
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color var(--transition-duration);
+}
+.dashboard-applications-page__download:hover {
+  background-color: var(--primary-50);
+}
+.dashboard-applications-page__download:focus-visible {
+  outline: 2px solid var(--primary-500);
+  outline-offset: 2px;
+}
+.dashboard-applications-page__saving {
+  align-self: center;
+  color: var(--gray-500);
+}
+.dashboard-applications-page__history {
+  margin-top: var(--dashboard-applications-page-space);
+  padding-top: var(--dashboard-applications-page-size-16);
+  border-top: var(--dashboard-applications-page-size-1) solid var(--gray-100);
+  color: var(--gray-600);
+  font-size: 14px;
+}
+.dashboard-applications-page__history summary {
+  color: var(--gray-900);
+  font-weight: 500;
+  cursor: pointer;
+}
+.dashboard-applications-page__history-list {
+  display: grid;
+  gap: var(--dashboard-applications-page-size-8);
+  margin: var(--dashboard-applications-page-size-12) 0 0;
+  padding-left: var(--dashboard-applications-page-size-20);
+  line-height: 1.5;
 }
 .dashboard-applications-page__empty {
   margin-top: var(--dashboard-applications-page-space);
@@ -142,7 +185,9 @@
     font-size: var(--dashboard-applications-page-size-28);
   }
   .dashboard-applications-page__toolbar {
-    grid-template-columns: minmax(0, var(--dashboard-applications-page-size-400)) auto;
+    grid-template-columns:
+      minmax(0, var(--dashboard-applications-page-size-320))
+      minmax(0, 220px) auto;
   }
   .dashboard-applications-page__details {
     grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -1,12 +1,16 @@
 import Button from "../Button/Button.jsx";
 import Input from "../Input/Input.jsx";
-import { CATEGORIES, EMPLOYMENT_TYPES } from "../../utils/constants.js";
+import Alert from "../Alert/Alert.jsx";
+import { EMPLOYMENT_TYPES } from "../../utils/constants.js";
 import "./JobForm.css";
 
 /**
  * @typedef {Object} JobFormProps
  * @property {Object} [values] Значения полей, которыми управляет страница.
- * @property {Object<string, string>} [errors] Ошибки по именам полей.
+ *   requirements — строка, по одному требованию на строку.
+ * @property {Object<string, string>} [errors] Ошибки по именам полей; form — общая ошибка сервера.
+ * @property {{ value: string, label: string }[]} [categories] Категории с сервера.
+ * @property {boolean} [submitting] Идёт запрос: кнопка заблокирована.
  * @property {Function} [onChange] Обработчик события изменения поля.
  * @property {Function} [onSubmit] Обработчик отправки формы.
  * @property {string} [submitLabel] Подпись кнопки сохранения.
@@ -15,6 +19,8 @@ import "./JobForm.css";
 function JobForm({
   values = {},
   errors = {},
+  categories = [],
+  submitting = false,
   onChange = () => {},
   onSubmit = (event) => event.preventDefault(),
   submitLabel = "Post Job",
@@ -27,7 +33,7 @@ function JobForm({
       name: "category",
       label: "Category",
       type: "select",
-      options: [{ value: "", label: "Select category" }, ...CATEGORIES],
+      options: [{ value: "", label: "Select category" }, ...categories],
     },
     {
       name: "employment_type",
@@ -54,17 +60,28 @@ function JobForm({
       placeholder: "Describe the role and responsibilities",
       wide: true,
     },
+    {
+      name: "requirements",
+      label: "Requirements (one per line, optional)",
+      type: "textarea",
+      placeholder: "React and JavaScript\nHTML and CSS\nGit",
+      wide: true,
+      optional: true,
+    },
   ];
+
+  const fieldErrors = Object.keys(errors).filter((key) => key !== "form");
 
   return (
     <form className="job-form" onSubmit={onSubmit} noValidate>
-      {Object.keys(errors).length > 0 && (
+      {errors.form && <Alert type="error" message={errors.form} />}
+      {fieldErrors.length > 0 && (
         <p className="job-form__error-summary" role="alert">
           Please correct the highlighted fields before saving.
         </p>
       )}
       <div className="job-form__grid">
-        {fields.map(({ wide, ...field }) => (
+        {fields.map(({ wide, optional, ...field }) => (
           <div
             className={`job-form__field${wide ? " job-form__field--wide" : ""}`}
             key={field.name}
@@ -75,7 +92,7 @@ function JobForm({
               value={values[field.name] ?? ""}
               error={errors[field.name] ?? ""}
               onChange={onChange}
-              required
+              required={!optional}
             />
           </div>
         ))}
@@ -91,7 +108,9 @@ function JobForm({
         <span className="job-form__toggle-text">Active vacancy — visible in the job catalogue</span>
       </label>
       <div className="job-form__actions">
-        <Button type="submit">{submitLabel}</Button>
+        <Button type="submit" disabled={submitting}>
+          {submitting ? "Saving..." : submitLabel}
+        </Button>
         <Button to="/dashboard" variant="outline">
           Cancel
         </Button>
