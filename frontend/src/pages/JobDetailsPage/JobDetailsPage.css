@@ -213,23 +213,7 @@
   color: var(--gray-500);
 }
 
-.job-details__benefits {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
 
-.job-details__benefit {
-  padding: 4px 12px;
-  font-size: 12px;
-  line-height: 16px;
-  color: var(--success-600);
-  background-color: var(--success-50);
-  border-radius: 4px;
-}
 
 .job-details__overview {
   display: grid;

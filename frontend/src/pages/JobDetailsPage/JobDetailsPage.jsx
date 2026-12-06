@@ -15,19 +15,6 @@ import SaveJobButton from "../../components/SaveJobButton/SaveJobButton.jsx";
 import NotFoundPage from "../NotFoundPage/NotFoundPage.jsx";
 import "./JobDetailsPage.css";
 
-// Макет показывает эти пункты у каждой вакансии, в данных их нет, поэтому список статичный
-const BENEFITS = [
-  "401k Salary",
-  "Async",
-  "Learning budget",
-  "Vision insurance",
-  "4-day workweek",
-  "Profit Sharing",
-  "Free gym membership",
-  "Equity Compensation",
-  "No politics at work",
-];
-
 const formatDate = (value) =>
   new Date(value).toLocaleDateString("en-GB", {
     day: "numeric",
@@ -221,17 +208,6 @@ function JobDetailsPage() {
                   <p className="job-details__stat-label">Job Location</p>
                   <p className="job-details__stat-value">{job.location}</p>
                 </div>
-              </div>
-
-              <div className="job-details__card">
-                <h3 className="job-details__card-title">Job Benefits</h3>
-                <ul className="job-details__benefits">
-                  {BENEFITS.map((item) => (
-                    <li key={item} className="job-details__benefit">
-                      {item}
-                    </li>
-                  ))}
-                </ul>
               </div>
 
               <div className="job-details__card">
